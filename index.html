@@ -2,1383 +2,1128 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Toyota Camry 55 (2.5L 2AR-FE) — Симулятор двигателя и АКПП</title>
-<meta name="description" content="Точный 2D-симулятор Toyota Camry XV55 (2.5L 2AR-FE): сбалансированный тихий звук Dual VVT-i, плавная АКПП U760E (D1-D6), рабочая температура 84-90 °C, 4 цилиндра (1-3-4-2).">
-<meta property="og:title" content="Toyota Camry 55 (2.5L 2AR-FE) — Симулятор двигателя">
-<meta property="og:description" content="Интерактивный 2D-симулятор мотора 2AR-FE: мягкий звук Toyota, быстрая АКПП U760E, реальный тепловой режим 84-90 °C, 4 цилиндра.">
-<meta property="og:type" content="website">
 <style>
   :root {
     --bg: #f4f6f9;
-    --surface: #ffffff;
-    --surface-alt: #f8fafc;
+    --card: #ffffff;
     --border: #e2e8f0;
-    --text-main: #0f172a;
-    --text-muted: #64748b;
-    --accent: #eb0a1e;
-    --accent-hover: #c80819;
-    --intake: #3b82f6;
-    --compression: #f59e0b;
-    --power: #ef4444;
-    --exhaust: #64748b;
-    --ok: #10b981;
-    --warn: #f59e0b;
+    --text: #1e293b;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --success: #10b981;
   }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    background-color: var(--bg);
-    color: var(--text-main);
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    min-height: 100vh;
-    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 12px;
+    line-height: 1.4;
   }
-
-  .app {
-    background: var(--surface);
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 20px;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
-    max-width: 1120px;
-    width: 100%;
-    overflow: hidden;
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 1.2rem; font-weight: 700; color: #0f172a; }
+  header p { font-size: 0.8rem; color: var(--muted); }
+  .badges { display: flex; gap: 8px; align-items: center; }
+  .badge {
+    font-size: 0.75rem; font-weight: 700; padding: 5px 10px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: #f8fafc; color: var(--muted);
+  }
+  .badge.on { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .badge.rev { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+  .badge.cel { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+
+  .grid {
     display: grid;
     grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
   }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 
-  @media (max-width: 920px) {
-    .app { grid-template-columns: 1fr; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
   }
-
-  .visual-col {
-    background: #fafbfc;
-    border-right: 1px solid var(--border);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  @media (max-width: 920px) {
-    .visual-col { border-right: none; border-bottom: 1px solid var(--border); }
-  }
-
-  .top-bar {
+  .card-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    margin-bottom: 10px;
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .title-block h1 {
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-
-  .title-block p {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-top: 2px;
-  }
-
-  .indicators-row {
-    display: flex;
-    gap: 8px;
     align-items: center;
   }
-
-  .badge {
-    padding: 4px 10px;
-    border-radius: 99px;
-    font-size: 11px;
-    font-weight: 700;
-    background: #eef2f6;
-    color: var(--text-muted);
-    transition: all 0.2s;
-  }
-
-  .badge.check-engine {
-    background: #fef2f2;
-    color: #dc2626;
-    border: 1px solid #fecaca;
-    animation: pulseWarn 1s infinite;
-    display: none;
-  }
-
-  .badge.check-engine.active { display: inline-block; }
-
-  @keyframes pulseWarn {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.45; }
-  }
-
-  .canvas-box {
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  canvas#engineCanvas {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
+  canvas { width: 100%; display: block; border-radius: 10px; background: #f8fafc; border: 1px solid #edf2f7; }
 
   .legend {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid #f1f5f9;
-    width: 100%;
+    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 0.75rem; color: var(--muted);
   }
-
-  .legend-item { display: flex; align-items: center; gap: 5px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; }
-
-  .dyno-box {
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 12px 14px;
-  }
-
-  .dyno-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 6px;
-  }
-
-  .dyno-stats {
-    display: flex;
-    gap: 12px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .dyno-stats span b { color: var(--text-main); }
-
-  canvas#dynoCanvas {
-    width: 100%;
-    height: 110px;
-    display: block;
-  }
-
-  .control-col {
-    padding: 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    justify-content: space-between;
-  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
   .telemetry-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
-  .metric-card {
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 12px;
-  }
-
-  .metric-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    font-weight: 700;
-  }
-
-  .metric-value {
-    font-size: 22px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    margin-top: 2px;
-    line-height: 1.15;
-  }
-
-  .metric-unit {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-
-  .temps-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  .temp-card {
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 9px 12px;
-  }
-
-  .temp-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-
-  .temp-bar {
-    height: 5px;
-    background: #e2e8f0;
-    border-radius: 99px;
-    margin-top: 6px;
-    overflow: hidden;
-  }
-
-  .temp-fill {
-    height: 100%;
-    width: 20%;
-    background: var(--ok);
-    transition: width 0.25s, background-color 0.25s;
-  }
-
-  .section-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 6px;
-    display: flex;
-    justify-content: space-between;
-  }
-
-  .gearbox {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
-    background: #f1f5f9;
-    padding: 4px;
-    border-radius: 12px;
-  }
-
-  .gear-btn {
-    border: none;
-    background: transparent;
-    padding: 7px 0;
-    border-radius: 8px;
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  .gear-btn:hover { color: var(--text-main); }
-
-  .gear-btn.active {
-    background: var(--surface);
-    color: var(--text-main);
-    box-shadow: 0 2px 5px rgba(0,0,0,0.06);
-  }
-
-  .gear-btn.active[data-gear="D"],
-  .gear-btn.active[data-gear="S"] { color: var(--accent); }
-
-  .d-gears {
-    display: flex;
-    gap: 4px;
-    margin-top: 6px;
-  }
-
-  .d-pill {
-    flex: 1;
-    text-align: center;
-    padding: 3px 0;
-    font-size: 11px;
-    font-weight: 700;
-    border-radius: 6px;
-    background: #f1f5f9;
-    color: #94a3b8;
-    transition: all 0.15s;
-  }
-
-  .d-pill.active {
-    background: var(--text-main);
-    color: #fff;
-  }
-
-  input[type="range"] {
-    -webkit-appearance: none;
-    width: 100%;
-    height: 7px;
-    border-radius: 99px;
-    background: #e2e8f0;
-    outline: none;
-    margin-top: 4px;
-  }
-
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--text-main);
-    border: 3px solid #fff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-    cursor: pointer;
-  }
-
-  .wear-box {
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px 12px;
-  }
-
-  .wear-bar-bg {
-    height: 6px;
-    background: #e2e8f0;
-    border-radius: 99px;
-    overflow: hidden;
-    margin: 6px 0;
-  }
-
-  .wear-bar-fill {
-    height: 100%;
-    width: 3%;
-    background: var(--ok);
-    transition: width 0.25s, background-color 0.25s;
-  }
-
-  .wear-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    color: var(--text-muted);
     gap: 8px;
   }
-
-  .action-links {
-    display: flex;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-
-  .text-btn {
-    background: none;
-    border: none;
-    color: var(--intake);
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: underline;
-  }
-
-  .audio-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--surface-alt);
+  .t-box {
+    background: #f8fafc;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 12px;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .t-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+  .t-val { font-size: 1.15rem; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+  .t-val.warn { color: var(--warning); }
+  .t-val.crit { color: var(--danger); }
+
+  .temp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .bar-bg { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar-fill { height: 100%; background: var(--success); transition: width 0.2s, background 0.2s; }
+
+  .gear-modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
+  .gear-btn {
+    padding: 10px 0; border: 1px solid var(--border); border-radius: 9px;
+    background: #f8fafc; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    color: var(--text); transition: all 0.15s;
+  }
+  .gear-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .gears-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .g-step {
+    text-align: center; padding: 6px 0; border-radius: 7px; font-size: 0.85rem;
+    font-weight: 700; background: #f1f5f9; color: var(--muted); border: 1px solid var(--border);
+  }
+  .g-step.active { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+  .g-step.manual { cursor: pointer; }
+  .m-controls { display: none; gap: 6px; margin-top: 8px; }
+  .m-controls.show { display: grid; grid-template-columns: 1fr 1fr; }
+
+  .slider-wrap { margin: 12px 0; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+  input[type=range] {
+    width: 100%; height: 8px; border-radius: 8px; background: #cbd5e1; outline: none; -webkit-appearance: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25);
   }
 
-  .audio-status {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #cbd5e1;
-    flex-shrink: 0;
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button.action {
+    flex: 1; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+    background: #f8fafc; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--text);
   }
-
-  .audio-status.on {
-    background: var(--ok);
-    box-shadow: 0 0 6px var(--ok);
+  button.action:active { transform: scale(0.98); }
+  button.start-btn {
+    width: 100%; padding: 14px; border-radius: 11px; border: none;
+    background: #10b981; color: #fff; font-weight: 800; font-size: 1rem;
+    letter-spacing: 0.04em; cursor: pointer; margin-top: 10px;
+    box-shadow: 0 3px 10px rgba(16,185,129,0.25);
   }
-
-  .test-sound-btn {
-    border: 1px solid var(--border);
-    background: #fff;
-    padding: 4px 9px;
-    border-radius: 7px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .test-sound-btn:hover { background: #f1f5f9; }
-
-  .start-btn {
-    width: 100%;
-    padding: 14px;
-    border-radius: 13px;
-    border: none;
-    background: var(--text-main);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    transition: all 0.2s;
-  }
-
-  .start-btn:hover { background: #1e293b; }
-  .start-btn.running { background: var(--accent); }
-  .start-btn.running:hover { background: var(--accent-hover); }
-  .start-btn.seized { background: #7f1d1d; cursor: not-allowed; }
-
-  .led {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #64748b;
-  }
-
-  .start-btn.running .led {
-    background: #4ade80;
-    box-shadow: 0 0 8px #4ade80;
-  }
+  button.start-btn.running { background: var(--danger); box-shadow: 0 3px 10px rgba(239,68,68,0.25); }
 </style>
 </head>
 <body>
-
-<div class="app">
-  <div class="visual-col">
-    <div class="top-bar">
-      <div class="title-block">
-        <h1>Toyota Camry XV55 • 2.5L 2AR-FE</h1>
-        <p>Рядный 4-цилиндровый • Балансирные валы • Dual VVT-i • Порядок 1-3-4-2</p>
-      </div>
-      <div class="indicators-row">
-        <span class="badge check-engine" id="checkEngineBadge">CHECK ENGINE</span>
-        <span class="badge" id="engineStateBadge">ОСТАНОВЛЕН</span>
-      </div>
+<div class="container">
+  <header>
+    <div>
+      <h1>Toyota Camry XV55 • 2.5L 2AR-FE (181 л.с.)</h1>
+      <p>Рядный 4-цилиндровый • Dual VVT-i • ACIS • Порядок 1-3-4-2</p>
     </div>
-
-    <div class="canvas-box">
-      <canvas id="engineCanvas" width="560" height="330"></canvas>
-      <div class="legend">
-        <div class="legend-item"><span class="dot" style="background:var(--intake)"></span>Впуск (0–180°)</div>
-        <div class="legend-item"><span class="dot" style="background:var(--compression)"></span>Сжатие (180–360°)</div>
-        <div class="legend-item"><span class="dot" style="background:var(--power)"></span>Рабочий ход (360–540°)</div>
-        <div class="legend-item"><span class="dot" style="background:var(--exhaust)"></span>Выпуск (540–720°)</div>
-      </div>
+    <div class="badges">
+      <span id="celBadge" class="badge" style="display:none;">CHECK ENGINE</span>
+      <span id="stateBadge" class="badge">ОСТАНОВЛЕН</span>
     </div>
+  </header>
 
-    <div class="dyno-box">
-      <div class="dyno-header">
-        <span>Внешняя скоростная характеристика (ВСХ)</span>
-        <div class="dyno-stats">
-          <span>Мощность: <b id="hpDisplay">0</b> л.с.</span>
-          <span>Момент: <b id="nmDisplay">0</b> Н·м</span>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div class="card-title">
+          <span>Блок цилиндров и КШМ (1-3-4-2)</span>
+          <span id="acisStatus" style="font-size:0.75rem; color:#2563eb;">ACIS: Длинный тракт</span>
+        </div>
+        <canvas id="engineCanvas" width="600" height="320"></canvas>
+        <div class="legend">
+          <span><i class="dot" style="background:#3b82f6;"></i>Впуск (0–180°)</span>
+          <span><i class="dot" style="background:#f59e0b;"></i>Сжатие (180–360°)</span>
+          <span><i class="dot" style="background:#ef4444;"></i>Рабочий ход (360–540°)</span>
+          <span><i class="dot" style="background:#64748b;"></i>Выпуск (540–720°)</span>
         </div>
       </div>
-      <canvas id="dynoCanvas" width="520" height="110"></canvas>
-    </div>
-  </div>
 
-  <div class="control-col">
-    <div class="telemetry-grid">
-      <div class="metric-card">
-        <div class="metric-label">Обороты (RPM)</div>
-        <div class="metric-value"><span id="rpmDisplay">0</span> <span class="metric-unit">об/мин</span></div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Скорость</div>
-        <div class="metric-value"><span id="speedDisplay">0</span> <span class="metric-unit">км/ч</span></div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Мгновенный расход</div>
-        <div class="metric-value"><span id="fuelDisplay">0.0</span> <span class="metric-unit" id="fuelUnit">л/ч</span></div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Статус / Отсечка</div>
-        <div class="metric-value" style="font-size:15px; padding-top:5px;" id="limiterDisplay">Ожидание</div>
-      </div>
-    </div>
-
-    <div class="temps-grid">
-      <div class="temp-card">
-        <div class="temp-top">
-          <span>Охл. жидкость (ОЖ)</span>
-          <b id="coolantVal">85 °C</b>
+      <div class="card">
+        <div class="card-title">
+          <span>Внешняя скоростная характеристика (ВСХ 2AR-FE)</span>
+          <span style="font-size:0.78rem; color:#0f172a;">
+            Мощность: <strong id="hpVal">0</strong> л.с. | Момент: <strong id="tqVal">0</strong> Н·м
+          </span>
         </div>
-        <div class="temp-bar"><div class="temp-fill" id="coolantBar"></div></div>
-      </div>
-      <div class="temp-card">
-        <div class="temp-top">
-          <span>Масло 5W-30</span>
-          <b id="oilVal">89 °C</b>
-        </div>
-        <div class="temp-bar"><div class="temp-fill" id="oilBar"></div></div>
+        <canvas id="dynoCanvas" width="600" height="190"></canvas>
       </div>
     </div>
 
     <div>
-      <div class="section-label">
-        <span>АКПП U760E (6-ступ.)</span>
-        <span id="gearHint">Паркинг (холостые ~650 об/мин)</span>
-      </div>
-      <div class="gearbox">
-        <button class="gear-btn active" data-gear="P">P</button>
-        <button class="gear-btn" data-gear="R">R</button>
-        <button class="gear-btn" data-gear="N">N</button>
-        <button class="gear-btn" data-gear="D">D</button>
-        <button class="gear-btn" data-gear="S">S</button>
-      </div>
-      <div class="d-gears">
-        <div class="d-pill" data-d="1">1</div>
-        <div class="d-pill" data-d="2">2</div>
-        <div class="d-pill" data-d="3">3</div>
-        <div class="d-pill" data-d="4">4</div>
-        <div class="d-pill" data-d="5">5</div>
-        <div class="d-pill" data-d="6">6</div>
-      </div>
-    </div>
-
-    <div>
-      <div class="section-label">
-        <span>Педаль газа (до 7000 об/мин)</span>
-        <span id="throttlePct">0%</span>
-      </div>
-      <input type="range" id="throttleSlider" min="0" max="100" value="0">
-    </div>
-
-    <div class="wear-box">
-      <div class="section-label" style="margin-bottom:0">
-        <span>Износ ЦПГ и состояние мотора</span>
-        <b id="wearDisplay">3.0%</b>
-      </div>
-      <div class="wear-bar-bg"><div class="wear-bar-fill" id="wearBar"></div></div>
-      <div class="wear-footer">
-        <span id="wearStatus">Компрессия в норме (13.5 бар)</span>
-        <div class="action-links">
-          <button class="text-btn" id="coolBtn">Остудить</button>
-          <button class="text-btn" id="repairBtn">Капремонт</button>
+      <div class="card">
+        <div class="card-title"><span>Телеметрия в реальном времени</span></div>
+        <div class="telemetry-grid">
+          <div class="t-box">
+            <div class="t-label">Обороты (RPM)</div>
+            <div class="t-val" id="rpmVal">0 об/мин</div>
+          </div>
+          <div class="t-box">
+            <div class="t-label">Скорость (U760E)</div>
+            <div class="t-val" id="speedVal">0 км/ч</div>
+          </div>
+          <div class="t-box">
+            <div class="t-label">Мгновенный расход</div>
+            <div class="t-val" id="fuelVal">0.0 л/ч</div>
+          </div>
+          <div class="t-box">
+            <div class="t-label">Статус / Отсечка</div>
+            <div class="t-val" id="statusVal" style="font-size:0.95rem;">Ожидание</div>
+          </div>
+        </div>
+        <div class="temp-row">
+          <div class="t-box">
+            <div class="t-label">Охл. жидкость (ОЖ) <strong id="coolantText">85 °C</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="coolantBar" style="width:45%;"></div></div>
+          </div>
+          <div class="t-box">
+            <div class="t-label">Масло 5W-30 <strong id="oilText">89 °C</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="oilBar" style="width:48%;"></div></div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="audio-bar">
-      <span class="audio-status" id="audioLed"></span>
-      <span style="font-size:11px; font-weight:600; color:var(--text-muted);">Звук</span>
-      <input type="range" id="volumeSlider" min="0" max="100" value="80" style="margin-top:0;">
-      <button class="test-sound-btn" id="testSoundBtn">Газануть</button>
-    </div>
+      <div class="card">
+        <div class="card-title">
+          <span>АКПП U760E (6-ступ.)</span>
+          <span id="gearHint" style="font-size:0.75rem; font-weight:500;">Паркинг</span>
+        </div>
+        <div class="gear-modes">
+          <button class="gear-btn active" data-mode="P">P</button>
+          <button class="gear-btn" data-mode="R">R</button>
+          <button class="gear-btn" data-mode="N">N</button>
+          <button class="gear-btn" data-mode="D">D</button>
+          <button class="gear-btn" data-mode="S">S / M</button>
+        </div>
+        <div class="gears-row" id="gearsRow">
+          <div class="g-step" data-g="1">1</div>
+          <div class="g-step" data-g="2">2</div>
+          <div class="g-step" data-g="3">3</div>
+          <div class="g-step" data-g="4">4</div>
+          <div class="g-step" data-g="5">5</div>
+          <div class="g-step" data-g="6">6</div>
+        </div>
+        <div class="m-controls" id="mControls">
+          <button class="action" id="shiftDownBtn">− Понизить (M-)</button>
+          <button class="action" id="shiftUpBtn">+ Повысить (M+)</button>
+        </div>
 
-    <button class="start-btn" id="startBtn">
-      <span class="led"></span>
-      <span id="startBtnText">ENGINE START / STOP</span>
-    </button>
+        <div class="slider-wrap">
+          <div class="slider-head">
+            <span>Педаль газа (до 6500 об/мин)</span>
+            <span id="throttlePct">0%</span>
+          </div>
+          <input type="range" id="throttleSlider" min="0" max="100" value="0">
+        </div>
+
+        <div class="btn-row">
+          <button class="action" id="blipBtn">Газануть</button>
+          <button class="action" id="coolBtn">Остудить</button>
+          <button class="action" id="repairBtn">Капремонт</button>
+        </div>
+
+        <div class="slider-wrap" style="margin-bottom:4px;">
+          <div class="slider-head">
+            <span>Износ ЦПГ: <strong id="wearText">3.0%</strong> (<span id="compText">13.5 бар</span>)</span>
+            <span>Звук: <strong id="volText">80%</strong></span>
+          </div>
+          <input type="range" id="volSlider" min="0" max="100" value="80">
+        </div>
+
+        <button class="start-btn" id="startBtn">ENGINE START / STOP</button>
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
 (() => {
-  // === ЗАВОДСКИЕ ХАРАКТЕРИСТИКИ TOYOTA CAMRY 55 2.5L 2AR-FE + АКПП U760E ===
-  const IDLE_RPM_PN = 650;
-  const IDLE_RPM_DR = 580;
-  const MAX_RPM = 7000;
-  const CUTOFF_RPM = 6400;
+  const IDLE_RPM = 650;
+  const MAX_RPM = 6500;
+  const REV_LIMIT_DROP = 6280;
 
-  // Порядок работы 1-3-4-2
-  const CYLINDER_OFFSETS = [0, 540, 180, 360];
+  const GEAR_RATIOS = [0, 3.300, 1.900, 1.420, 1.000, 0.713, 0.608];
+  const REVERSE_RATIO = 4.148;
+  const FINAL_DRIVE = 3.635;
+  const TIRE_CIRC_M = 2.075;
 
-  let isRunning = false;
-  let isSeized = false;
-  let currentRpm = 0;
-  let targetRpm = 0;
-  let throttle = 0;
-  let crankAngle = 0;
-  let gearMode = 'P';
-  let currentGear = 1;
-  let shiftCooldown = 0;
+  const TORQUE_CURVE = [
+    [650, 155],
+    [1000, 174],
+    [1500, 192],
+    [2000, 206],
+    [2500, 215],
+    [3000, 222],
+    [3500, 227],
+    [4100, 231],
+    [4500, 229],
+    [5000, 225],
+    [5500, 220],
+    [6000, 215],
+    [6200, 208],
+    [6500, 196]
+  ];
+
+  function getMaxTorqueAtRpm(rpm) {
+    if (rpm <= TORQUE_CURVE[0][0]) return TORQUE_CURVE[0][1];
+    for (let i = 0; i < TORQUE_CURVE.length - 1; i++) {
+      const [r1, t1] = TORQUE_CURVE[i];
+      const [r2, t2] = TORQUE_CURVE[i + 1];
+      if (rpm >= r1 && rpm <= r2) {
+        const k = (rpm - r1) / (r2 - r1);
+        return t1 + k * (t2 - t1);
+      }
+    }
+    return TORQUE_CURVE[TORQUE_CURVE.length - 1][1];
+  }
+
+  function calcPowerHp(torqueNm, rpm) {
+    return (torqueNm * rpm / 7023.5) * 0.986;
+  }
+
+  let running = false;
+  let starting = false;
+  let startTimer = 0;
+  let rpm = 0;
   let speedKmh = 0;
+  let throttle = 0;
+  let mode = 'P';
+  let gear = 1;
+  let manualHold = false;
+  let shiftCooldown = 0;
+  let revCut = false;
+  let crankAngle = 0;
+
+  let coolantTemp = 85.0;
+  let oilTemp = 89.0;
   let wear = 3.0;
-  let coolantTemp = 85.0; // Рабочая температура термостата 2AR-FE (82-87 °C)
-  let oilTemp = 89.0;     // Рабочая температура масла 5W-30 при спокойной езде
-  let limiterCut = false;
-  let backfireTimer = 0;
-  let steamParticles = [];
-  let sparks = [0, 0, 0, 0];
+  let volume = 0.80;
 
   const engineCanvas = document.getElementById('engineCanvas');
-  const ctx = engineCanvas.getContext('2d');
+  const eCtx = engineCanvas.getContext('2d');
   const dynoCanvas = document.getElementById('dynoCanvas');
-  const dctx = dynoCanvas.getContext('2d');
+  const dCtx = dynoCanvas.getContext('2d');
 
-  const rpmDisplay = document.getElementById('rpmDisplay');
-  const speedDisplay = document.getElementById('speedDisplay');
-  const fuelDisplay = document.getElementById('fuelDisplay');
-  const fuelUnit = document.getElementById('fuelUnit');
-  const limiterDisplay = document.getElementById('limiterDisplay');
-  const hpDisplay = document.getElementById('hpDisplay');
-  const nmDisplay = document.getElementById('nmDisplay');
-
-  const coolantVal = document.getElementById('coolantVal');
-  const oilVal = document.getElementById('oilVal');
+  const rpmVal = document.getElementById('rpmVal');
+  const speedVal = document.getElementById('speedVal');
+  const fuelVal = document.getElementById('fuelVal');
+  const statusVal = document.getElementById('statusVal');
+  const hpVal = document.getElementById('hpVal');
+  const tqVal = document.getElementById('tqVal');
+  const coolantText = document.getElementById('coolantText');
   const coolantBar = document.getElementById('coolantBar');
+  const oilText = document.getElementById('oilText');
   const oilBar = document.getElementById('oilBar');
-
+  const stateBadge = document.getElementById('stateBadge');
+  const celBadge = document.getElementById('celBadge');
+  const acisStatus = document.getElementById('acisStatus');
+  const gearHint = document.getElementById('gearHint');
   const throttleSlider = document.getElementById('throttleSlider');
   const throttlePct = document.getElementById('throttlePct');
-  const gearHint = document.getElementById('gearHint');
-  const wearDisplay = document.getElementById('wearDisplay');
-  const wearBar = document.getElementById('wearBar');
-  const wearStatus = document.getElementById('wearStatus');
-
-  const checkEngineBadge = document.getElementById('checkEngineBadge');
-  const engineStateBadge = document.getElementById('engineStateBadge');
+  const volSlider = document.getElementById('volSlider');
+  const volText = document.getElementById('volText');
+  const wearText = document.getElementById('wearText');
+  const compText = document.getElementById('compText');
   const startBtn = document.getElementById('startBtn');
-  const startBtnText = document.getElementById('startBtnText');
-  const volumeSlider = document.getElementById('volumeSlider');
-  const audioLed = document.getElementById('audioLed');
-  const testSoundBtn = document.getElementById('testSoundBtn');
+  const mControls = document.getElementById('mControls');
 
-  // === СБАЛАНСИРОВАННЫЙ ЗВУК TOYOTA 2AR-FE (С БАЛАНСИРНЫМИ ВАЛАМИ И ШТАТНЫМ ГЛУШИТЕЛЕМ) ===
-  // В отличие от «Жигулей» (где слышны отдельные грубые удары 2-го порядка и звон клапанов),
-  // 2AR-FE оснащён блоком балансирных валов и двойным глушителем:
-  // на холостых он работает почти бесшумно (мягкое шуршание ремня/форсунок и ровный глубокий бархатный фон),
-  // а при наборе оборотов появляется чистый, плотный, ровный голос японской четвёрки без «тракторного» тарахтения.
-  let audioCtx = null;
-  let masterGain = null;
-  let noiseBuffer = null;
-
-  let oscBody = null;      // Основной бархатный тон 2-го порядка (частота вспышек)
-  let oscSmooth = null;    // Мягкая октава (сглаживает «тарахтение»)
-  let oscIntake = null;    // Приятный баритон впускного коллектора ACIS при открытии дросселя
-  let mainFilter = null;
-  let engineGain = null;
-
-  let airFilter = null;
-  let airGain = null;
-
-  function ensureAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AC();
-
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 1.0;
-      masterGain.connect(audioCtx.destination);
-
-      // Фильтр глушителя Toyota (срезает резкий треск и дребезг)
-      mainFilter = audioCtx.createBiquadFilter();
-      mainFilter.type = 'lowpass';
-      mainFilter.frequency.value = 115;
-      mainFilter.Q.value = 1.1;
-
-      engineGain = audioCtx.createGain();
-      engineGain.gain.value = 0;
-
-      // 1. Гладкий синусоидально-треугольный основной тон (никакого жёсткого sawtooth/квадрата!)
-      oscBody = audioCtx.createOscillator();
-      oscBody.type = 'sine';
-      oscBody.frequency.value = 21.6; // 650 об/мин * 2 / 60
-
-      // 2. Мягкая гармоника для плотности звука
-      oscSmooth = audioCtx.createOscillator();
-      oscSmooth.type = 'triangle';
-      oscSmooth.frequency.value = 43.3;
-      const smoothGain = audioCtx.createGain();
-      smoothGain.gain.value = 0.25;
-
-      // 3. Резонатор впуска (включается плавно при нажатии газа > 30%)
-      oscIntake = audioCtx.createOscillator();
-      oscIntake.type = 'sine';
-      oscIntake.frequency.value = 65;
-      const intakeGain = audioCtx.createGain();
-      intakeGain.gain.value = 0.18;
-
-      oscBody.connect(mainFilter);
-      oscSmooth.connect(smoothGain);
-      smoothGain.connect(mainFilter);
-      oscIntake.connect(intakeGain);
-      intakeGain.connect(mainFilter);
-
-      mainFilter.connect(engineGain);
-      engineGain.connect(masterGain);
-
-      // Шум воздушного потока впуска и тихий шелест навесного
-      const len = audioCtx.sampleRate * 2;
-      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-
-      const airSrc = audioCtx.createBufferSource();
-      airSrc.buffer = noiseBuffer;
-      airSrc.loop = true;
-
-      airFilter = audioCtx.createBiquadFilter();
-      airFilter.type = 'bandpass';
-      airFilter.frequency.value = 420;
-      airFilter.Q.value = 0.9;
-
-      airGain = audioCtx.createGain();
-      airGain.gain.value = 0;
-
-      airSrc.connect(airFilter);
-      airFilter.connect(airGain);
-      airGain.connect(masterGain);
-
-      oscBody.start();
-      oscSmooth.start();
-      oscIntake.start();
-      airSrc.start();
-    }
-
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-    audioLed.classList.toggle('on', audioCtx.state === 'running');
-  }
-
-  function triggerBackfireSound() {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const vol = Number(volumeSlider.value) / 100;
-    if (vol <= 0.01) return;
-
-    const now = audioCtx.currentTime;
-    const src = audioCtx.createBufferSource();
-    src.buffer = noiseBuffer;
-
-    const bp = audioCtx.createBiquadFilter();
-    bp.type = 'lowpass';
-    bp.frequency.setValueAtTime(180, now);
-
-    const popGain = audioCtx.createGain();
-    popGain.gain.setValueAtTime(0.35 * vol, now);
-    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-
-    src.connect(bp);
-    bp.connect(popGain);
-    popGain.connect(masterGain);
-
-    src.start(now);
-    src.stop(now + 0.12);
-  }
-
-  function updateEngineSound(rpm, thr, cutActive) {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const now = audioCtx.currentTime;
-    const userVol = Number(volumeSlider.value) / 100;
-
-    if (!isRunning || rpm < 100 || userVol <= 0.01) {
-      engineGain.gain.setTargetAtTime(0, now, 0.06);
-      airGain.gain.setTargetAtTime(0, now, 0.06);
-      return;
-    }
-
-    const rpmNorm = Math.min(1, Math.max(0, (rpm - 580) / (MAX_RPM - 580)));
-    const thrNorm = thr / 100;
-
-    // Частота вспышек 4-цилиндрового мотора (21.6 Гц на 650 об/мин -> 213 Гц на 6400 об/мин)
-    const fireHz = (rpm / 60) * 2;
-    oscBody.frequency.setTargetAtTime(fireHz, now, 0.03);
-    oscSmooth.frequency.setTargetAtTime(fireHz * 2, now, 0.03);
-    oscIntake.frequency.setTargetAtTime(fireHz * 3, now, 0.03);
-
-    // На холостом ходу штатный глушитель Camry очень тихий; звук раскрывается только при разгоне
-    const filterHz = 95 + Math.pow(rpmNorm, 1.35) * 420 + thrNorm * 180;
-    mainFilter.frequency.setTargetAtTime(filterHz, now, 0.05);
-
-    const baseLevel = cutActive
-      ? 0.08
-      : (0.09 + Math.pow(rpmNorm, 1.15) * 0.26 + thrNorm * 0.14);
-    engineGain.gain.setTargetAtTime(baseLevel * userVol, now, 0.04);
-
-    // Звук всасывания воздуха через фильтр при открытии дросселя
-    airFilter.frequency.setTargetAtTime(350 + rpmNorm * 1400 + thrNorm * 600, now, 0.05);
-    const airLevel = (0.012 + rpmNorm * 0.05 + thrNorm * 0.07) * userVol;
-    airGain.gain.setTargetAtTime(airLevel, now, 0.04);
-  }
-
-  let blipTimeout = null;
-  testSoundBtn.addEventListener('click', () => {
-    ensureAudio();
-    if (!isRunning && !isSeized) {
-      isRunning = true;
-      startBtn.classList.add('running');
-      currentRpm = 450;
-      engineStateBadge.textContent = 'РАБОТАЕТ';
-      engineStateBadge.style.background = '#dcfce7';
-      engineStateBadge.style.color = '#15803d';
-    }
-    throttle = 55;
-    throttleSlider.value = 55;
-    throttlePct.textContent = '55%';
-    clearTimeout(blipTimeout);
-    blipTimeout = setTimeout(() => {
-      throttle = 0;
-      throttleSlider.value = 0;
-      throttlePct.textContent = '0%';
-    }, 550);
-  });
-
-  startBtn.addEventListener('click', () => {
-    ensureAudio();
-    if (isSeized) return;
-
-    isRunning = !isRunning;
-    startBtn.classList.toggle('running', isRunning);
-
-    if (isRunning) {
-      currentRpm = 420;
-      engineStateBadge.textContent = 'РАБОТАЕТ';
-      engineStateBadge.style.background = '#dcfce7';
-      engineStateBadge.style.color = '#15803d';
-    } else {
-      throttle = 0;
-      throttleSlider.value = 0;
-      throttlePct.textContent = '0%';
-      engineStateBadge.textContent = 'ОСТАНОВЛЕН';
-      engineStateBadge.style.background = '#eef2f6';
-      engineStateBadge.style.color = '#64748b';
-    }
-  });
-
-  throttleSlider.addEventListener('input', (e) => {
-    ensureAudio();
+  throttleSlider.addEventListener('input', e => {
     throttle = Number(e.target.value);
-    throttlePct.textContent = `${throttle}%`;
+    throttlePct.textContent = throttle + '%';
+  });
+
+  volSlider.addEventListener('input', e => {
+    volume = Number(e.target.value) / 100;
+    volText.textContent = e.target.value + '%';
   });
 
   document.querySelectorAll('.gear-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      ensureAudio();
+      const nextMode = btn.dataset.mode;
+      if ((nextMode === 'P' || nextMode === 'R') && speedKmh > 8) {
+        statusVal.textContent = 'Снизьте скорость для P/R';
+        return;
+      }
+      mode = nextMode;
+      manualHold = (mode === 'S');
       document.querySelectorAll('.gear-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      gearMode = btn.dataset.gear;
 
-      const hints = {
-        P: 'Паркинг (холостые ~650 об/мин)',
-        R: 'Задний ход',
-        N: 'Нейтраль (холостые ~650 об/мин)',
-        D: 'Drive (плавное переключение 1–6)',
-        S: 'Sport (крутит до 6200 об/мин)'
-      };
-      gearHint.textContent = hints[gearMode];
+      if (mode === 'P' || mode === 'N') {
+        gear = 1;
+        mControls.classList.remove('show');
+        gearHint.textContent = mode === 'P' ? 'Паркинг' : 'Нейтраль';
+      } else if (mode === 'R') {
+        gear = 1;
+        mControls.classList.remove('show');
+        gearHint.textContent = 'Задний ход';
+      } else if (mode === 'D') {
+        mControls.classList.remove('show');
+        gearHint.textContent = 'Автомат (D)';
+      } else if (mode === 'S') {
+        mControls.classList.add('show');
+        gearHint.textContent = 'Ручной / Спорт (M' + gear + ')';
+      }
+      updateGearUI();
     });
   });
 
-  document.getElementById('coolBtn').addEventListener('click', () => {
-    coolantTemp = 85;
-    oilTemp = 89;
-    steamParticles = [];
+  document.querySelectorAll('.g-step').forEach(el => {
+    el.addEventListener('click', () => {
+      if (mode === 'S') {
+        const targetG = Number(el.dataset.g);
+        tryManualShift(targetG);
+      }
+    });
   });
 
-  document.getElementById('repairBtn').addEventListener('click', () => {
-    wear = 0;
-    isSeized = false;
-    coolantTemp = 85;
-    oilTemp = 89;
-    steamParticles = [];
-    startBtn.classList.remove('seized');
-    startBtnText.textContent = 'ENGINE START / STOP';
-    checkEngineBadge.classList.remove('active');
+  document.getElementById('shiftUpBtn').addEventListener('click', () => {
+    if (mode === 'S' && gear < 6) tryManualShift(gear + 1);
   });
 
-  function getEngineOutput(rpm, thr, wearPct, tempC) {
-    if (!isRunning || rpm < 450) return { hp: 0, nm: 0 };
+  document.getElementById('shiftDownBtn').addEventListener('click', () => {
+    if (mode === 'S' && gear > 1) tryManualShift(gear - 1);
+  });
 
-    const norm = (rpm - 4100) / 3100;
-    const baseCurve = Math.max(0.58, 1 - 0.38 * norm * norm);
-    const loadFactor = 0.12 + (thr / 100) * 0.88;
-
-    const wearLoss = 1 - (wearPct / 100) * 0.28;
-    const heatLoss = tempC > 108 ? Math.max(0.6, 1 - (tempC - 108) * 0.025) : 1;
-
-    const nm = Math.round(231 * baseCurve * loadFactor * wearLoss * heatLoss);
-    const hp = Math.round((nm * rpm) / 7023);
-    return { hp: Math.min(181, hp), nm };
-  }
-
-  function updatePhysics(dt) {
-    if (!isRunning) {
-      currentRpm = Math.max(0, currentRpm - 2100 * dt);
-      speedKmh = Math.max(0, speedKmh - 28 * dt);
-      coolantTemp = Math.max(24, coolantTemp - 1.0 * dt);
-      oilTemp = Math.max(24, oilTemp - 0.8 * dt);
-      limiterCut = false;
-      updateGearPills(0);
+  function tryManualShift(targetG) {
+    const projectedRpm = calcRpmFromSpeed(speedKmh, GEAR_RATIOS[targetG]);
+    if (projectedRpm > 6300) {
+      statusVal.textContent = 'Защита АКПП: высок. об.';
       return;
     }
+    gear = targetG;
+    gearHint.textContent = 'Ручной режим (M' + gear + ')';
+    triggerShiftSound();
+    updateGearUI();
+  }
 
-    const efficiency = 1 - (wear / 100) * 0.22;
-    const maxAllowedRpm = MAX_RPM * efficiency;
+  function updateGearUI() {
+    document.querySelectorAll('.g-step').forEach(el => {
+      const g = Number(el.dataset.g);
+      el.classList.toggle('active', (mode === 'D' || mode === 'S') && g === gear);
+      el.classList.toggle('manual', mode === 'S');
+    });
+  }
 
-    if (currentRpm >= CUTOFF_RPM) {
-      limiterCut = true;
-      if (backfireTimer <= 0) {
-        triggerBackfireSound();
-        backfireTimer = 0.11 + Math.random() * 0.08;
-      }
-    } else if (currentRpm < CUTOFF_RPM - 180) {
-      limiterCut = false;
-    }
-    backfireTimer = Math.max(0, backfireTimer - dt);
-    shiftCooldown = Math.max(0, shiftCooldown - dt);
-
-    if (gearMode === 'P' || gearMode === 'N') {
-      const rawTarget = IDLE_RPM_PN + (throttle / 100) * (maxAllowedRpm - IDLE_RPM_PN);
-      targetRpm = limiterCut ? (CUTOFF_RPM - 220) : rawTarget;
-      speedKmh = Math.max(0, speedKmh - 22 * dt);
-      updateGearPills(0);
-    } else if (gearMode === 'R') {
-      targetRpm = IDLE_RPM_DR + (throttle / 100) * (4100 * efficiency - IDLE_RPM_DR);
-      const targetSpd = ((currentRpm - IDLE_RPM_DR) / 3450) * 55;
-      speedKmh += (Math.max(0, targetSpd) - speedKmh) * 3 * dt;
-      updateGearPills(0);
-    } else if (gearMode === 'D' || gearMode === 'S') {
-      const isSport = gearMode === 'S';
-      // Реальные передаточные числа 6-ступенчатой АКПП Toyota U760E + главная пара 3.63
-      const ratios = [3.30, 1.90, 1.42, 1.00, 0.713, 0.608];
-      const maxGear = isSport ? 5 : 6;
-
-      // Разгон до максималки 210 км/ч
-      const targetSpd = (throttle > 1 ? (throttle / 100) * 212 : 7) * efficiency;
-      // Динамичный набор скорости (Camry 2.5 едет 0-100 за ~8.8 сек при газе в пол)
-      const accelFactor = throttle > 5 ? (0.45 + (throttle / 100) * 0.95) : 1.2;
-      speedKmh += (targetSpd - speedKmh) * accelFactor * dt;
-
-      // Обороты переключения АКПП U760E вверх и вниз:
-      // При спокойном газе (15-30%) D переключает мягко на 1900-2400 об/мин без затягивания!
-      const shiftUp = isSport
-        ? (throttle > 75 ? 6250 : 2800 + throttle * 32)
-        : (throttle > 80 ? 6100 : 1850 + throttle * 35);
-      const shiftDown = isSport ? 1750 : 1200;
-
-      if (shiftCooldown <= 0) {
-        if (currentRpm > shiftUp && currentGear < maxGear && speedKmh > currentGear * 12) {
-          currentGear++;
-          shiftCooldown = 0.55; // Защита от «дёргания» передач туда-сюда
-        } else if (currentRpm < shiftDown && currentGear > 1) {
-          currentGear--;
-          shiftCooldown = 0.45;
-        }
-      }
-      if (speedKmh < 10) currentGear = 1;
-
-      // Точная связка скорости, выбранной передачи U760E и оборотов коленвала
-      // На 100 км/ч на 6-й передаче у Camry 55 2.5 ровно ~1850 об/мин!
-      const wheelRpm = IDLE_RPM_DR + Math.max(0, speedKmh - 7) * ratios[currentGear - 1] * 21.0;
-      // Блокировка гидротрансформатора срабатывает уже со 2-3 передачи, поэтому проскальзывание минимально
-      const lockupFactor = currentGear >= 3 ? 0.25 : 0.75;
-      const slipRpm = (throttle / 100) * (isSport ? 750 : 550) * lockupFactor;
-
-      const rawTarget = Math.min(maxAllowedRpm, Math.max(IDLE_RPM_DR, wheelRpm + slipRpm));
-      targetRpm = limiterCut ? (CUTOFF_RPM - 200) : rawTarget;
-
-      updateGearPills(currentGear);
-    }
-
-    const accelRate = limiterCut ? 18 : ((gearMode === 'P' || gearMode === 'N') ? 8.5 : 6.8);
-    currentRpm += (targetRpm - currentRpm) * Math.min(1, accelRate * dt);
-
-    const degPerSec = (currentRpm / 60) * 360;
-    const prevAngle = crankAngle;
-    crankAngle = (crankAngle + degPerSec * dt) % 720;
-
-    for (let i = 0; i < 4; i++) {
-      const aPrev = (prevAngle + CYLINDER_OFFSETS[i]) % 720;
-      const aCurr = (crankAngle + CYLINDER_OFFSETS[i]) % 720;
-      if (aPrev < 360 && aCurr >= 360 && !limiterCut) {
-        sparks[i] = 1.0;
-      }
-      sparks[i] = Math.max(0, sparks[i] - 7 * dt);
-    }
-
-    // === ТЕПЛОВОЙ РЕЖИМ TOYOTA 2AR-FE ===
-    // При умеренной нагрузке (до 3500 об/мин и скорости 60-120 км/ч) система охлаждения
-    // стабильно держит ОЖ в диапазоне 85–90 °C, а масло 5W-30 в диапазоне 89–96 °C.
-    // Нагрев выше 100 °C начинается только при длительной езде >4500-5000 об/мин или в отсечке.
-    const highLoad = Math.max(0, (currentRpm - 3400) / (MAX_RPM - 3400));
-    const throttleStress = Math.max(0, (throttle - 55) / 45);
-    const targetCoolant = 85 + (currentRpm / 3400) * 4.5 + Math.pow(highLoad, 1.5) * 24 + throttleStress * 8 + (limiterCut ? 6 : 0);
-    coolantTemp += (targetCoolant - coolantTemp) * 0.12 * dt;
-
-    const targetOil = coolantTemp + 4 + (currentRpm / 3400) * 3.5 + Math.pow(highLoad, 1.4) * 22;
-    oilTemp += (targetOil - oilTemp) * 0.09 * dt;
-
-    let wearRate = 0.001;
-    if (currentRpm > 5800) wearRate += 0.035;
-    if (coolantTemp > 105) wearRate += (coolantTemp - 105) * 0.04;
-    if (oilTemp > 120) wearRate += (oilTemp - 120) * 0.05;
-    wear = Math.min(100, wear + wearRate * dt);
-
-    if (coolantTemp > 110 && Math.random() < 0.45) {
-      steamParticles.push({
-        x: 100 + Math.random() * 360,
-        y: 85,
-        vx: (Math.random() - 0.5) * 25,
-        vy: -30 - Math.random() * 35,
-        r: 8 + Math.random() * 14,
-        alpha: 0.65
-      });
-    }
-
-    if (coolantTemp >= 125 || wear >= 100) {
-      isRunning = false;
-      isSeized = true;
+  document.getElementById('blipBtn').addEventListener('click', () => {
+    if (!running) return;
+    throttle = 85;
+    throttleSlider.value = 85;
+    throttlePct.textContent = '85%';
+    setTimeout(() => {
       throttle = 0;
       throttleSlider.value = 0;
       throttlePct.textContent = '0%';
+    }, 650);
+  });
+
+  document.getElementById('coolBtn').addEventListener('click', () => {
+    coolantTemp = 85.0;
+    oilTemp = 89.0;
+  });
+
+  document.getElementById('repairBtn').addEventListener('click', () => {
+    wear = 1.0;
+    coolantTemp = 85.0;
+    oilTemp = 89.0;
+    celBadge.style.display = 'none';
+  });
+
+  startBtn.addEventListener('click', () => {
+    initAudio();
+    if (!running && !starting) {
+      starting = true;
+      startTimer = 0.45;
+      startBtn.classList.add('running');
+      stateBadge.textContent = 'СТАРТЕР...';
+      stateBadge.className = 'badge cel';
+      triggerStarterSound();
+    } else {
+      running = false;
+      starting = false;
+      revCut = false;
       startBtn.classList.remove('running');
-      startBtn.classList.add('seized');
-      startBtnText.textContent = 'ПЕРЕГРЕВ / КЛИН МОТОРА';
-      engineStateBadge.textContent = 'АВАРИЙНЫЙ СТОП';
-      engineStateBadge.style.background = '#fee2e2';
-      engineStateBadge.style.color = '#b91c1c';
+      stateBadge.textContent = 'ОСТАНОВЛЕН';
+      stateBadge.className = 'badge';
     }
-  }
+  });
 
-  function updateGearPills(activeNum) {
-    document.querySelectorAll('.d-pill').forEach(p => {
-      p.classList.toggle('active', Number(p.dataset.d) === activeNum);
-    });
-  }
+  let audioCtx = null;
+  let masterGain = null;
+  let intakeFilter = null;
+  let exhaustFilter = null;
+  let bodyFilter = null;
+  let noiseGain = null;
+  let crankGain = null;
+  let valveGain = null;
+  let pulsePhase = 0;
+  let nextPulseTime = 0;
 
-  function drawFourCylinders(dt) {
-    ctx.clearRect(0, 0, engineCanvas.width, engineCanvas.height);
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContext();
 
-    const cylCount = 4;
-    const spacing = 126;
-    const startX = 91;
-    const crankY = 250;
-    const crankR = 30;
-    const rodLen = 96;
-    const boreHalf = 36;
-    const pistonH = 38;
-    const cylTop = 78;
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0;
 
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(startX - 30, crankY);
-    ctx.lineTo(startX + spacing * 3 + 30, crankY);
-    ctx.stroke();
+    const comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.knee.value = 18;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.005;
+    comp.release.value = 0.12;
 
-    for (let i = 0; i < cylCount; i++) {
-      const cx = startX + i * spacing;
-      const angle = (crankAngle + CYLINDER_OFFSETS[i]) % 720;
-      const theta = (angle * Math.PI) / 180;
+    masterGain.connect(comp);
+    comp.connect(audioCtx.destination);
 
-      const pinX = cx + crankR * Math.sin(theta);
-      const pinY = crankY - crankR * Math.cos(theta);
-      const dx = pinX - cx;
-      const wristY = pinY - Math.sqrt(rodLen * rodLen - dx * dx);
-      const pistonTopY = wristY - 14;
-
-      let strokeLabel = '';
-      let strokeColor = '#94a3b8';
-      let chamberFill = 'rgba(241, 245, 249, 0.5)';
-      let inLift = 0;
-      let exLift = 0;
-
-      if (angle < 180) {
-        strokeLabel = 'Впуск';
-        strokeColor = '#3b82f6';
-        inLift = Math.sin((angle / 180) * Math.PI) * 7;
-        chamberFill = 'rgba(59, 130, 246, 0.18)';
-      } else if (angle < 360) {
-        strokeLabel = 'Сжатие';
-        strokeColor = '#f59e0b';
-        const p = (angle - 180) / 180;
-        chamberFill = `rgba(245, 158, 11, ${0.12 + p * 0.35})`;
-      } else if (angle < 540) {
-        strokeLabel = 'Раб. ход';
-        strokeColor = '#ef4444';
-        const f = 1 - (angle - 360) / 180;
-        chamberFill = `rgba(239, 68, 68, ${0.15 + f * 0.45})`;
-      } else {
-        strokeLabel = 'Выпуск';
-        strokeColor = '#64748b';
-        exLift = Math.sin(((angle - 540) / 180) * Math.PI) * 7;
-        chamberFill = 'rgba(100, 116, 139, 0.22)';
-      }
-
-      ctx.fillStyle = chamberFill;
-      ctx.fillRect(cx - boreHalf, cylTop, boreHalf * 2, Math.max(0, pistonTopY - cylTop));
-
-      ctx.strokeStyle = coolantTemp > 106 ? '#ef4444' : '#94a3b8';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx - boreHalf, cylTop);
-      ctx.lineTo(cx - boreHalf, 226);
-      ctx.moveTo(cx + boreHalf, cylTop);
-      ctx.lineTo(cx + boreHalf, 226);
-      ctx.moveTo(cx - boreHalf - 6, cylTop);
-      ctx.lineTo(cx + boreHalf + 6, cylTop);
-      ctx.stroke();
-
-      drawValve(cx - 17, cylTop, inLift, '#3b82f6');
-      drawValve(cx + 17, cylTop, exLift, '#64748b');
-
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(cx - 2.5, cylTop - 18, 5, 19);
-      if (sparks[i] > 0.05) {
-        ctx.beginPath();
-        ctx.arc(cx, cylTop + 4, 9 * sparks[i], 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(253, 224, 71, ${sparks[i]})`;
-        ctx.fill();
-      }
-
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 9;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(cx, crankY);
-      ctx.lineTo(pinX, pinY);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(cx, wristY);
-      ctx.lineTo(pinX, pinY);
-      ctx.stroke();
-
-      const pw = boreHalf * 2 - 4;
-      ctx.fillStyle = '#e2e8f0';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(cx - pw / 2, pistonTopY, pw, pistonH, 4);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = wear > 60 ? '#ef4444' : '#334155';
-      ctx.lineWidth = 1.5;
-      for (let r = 0; r < 2; r++) {
-        const ry = pistonTopY + 6 + r * 5;
-        ctx.beginPath();
-        ctx.moveTo(cx - pw / 2 + 1, ry);
-        ctx.lineTo(cx + pw / 2 - 1, ry);
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`Цил. ${i + 1}`, cx, 32);
-
-      ctx.fillStyle = isRunning ? strokeColor : '#94a3b8';
-      ctx.font = '600 11px sans-serif';
-      ctx.fillText(isRunning ? strokeLabel : 'Пауза', cx, 48);
+    const bufferSize = audioCtx.sampleRate * 2;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    let lastOut = 0.0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + (0.04 * white)) / 1.04;
+      lastOut = data[i];
+      data[i] *= 2.8;
     }
 
-    for (let i = steamParticles.length - 1; i >= 0; i--) {
-      const p = steamParticles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.r += 14 * dt;
-      p.alpha -= 0.45 * dt;
-      if (p.alpha <= 0) {
-        steamParticles.splice(i, 1);
+    const noiseSrc = audioCtx.createBufferSource();
+    noiseSrc.buffer = noiseBuffer;
+    noiseSrc.loop = true;
+
+    intakeFilter = audioCtx.createBiquadFilter();
+    intakeFilter.type = 'bandpass';
+    intakeFilter.frequency.value = 320;
+    intakeFilter.Q.value = 1.6;
+
+    noiseGain = audioCtx.createGain();
+    noiseGain.gain.value = 0.02;
+
+    noiseSrc.connect(intakeFilter);
+    intakeFilter.connect(noiseGain);
+    noiseGain.connect(masterGain);
+    noiseSrc.start();
+
+    const bassOsc = audioCtx.createOscillator();
+    bassOsc.type = 'triangle';
+    bassOsc.frequency.value = 22;
+
+    const subOsc = audioCtx.createOscillator();
+    subOsc.type = 'sawtooth';
+    subOsc.frequency.value = 44;
+
+    bodyFilter = audioCtx.createBiquadFilter();
+    bodyFilter.type = 'lowpass';
+    bodyFilter.frequency.value = 110;
+    bodyFilter.Q.value = 2.2;
+
+    crankGain = audioCtx.createGain();
+    crankGain.gain.value = 0.15;
+
+    bassOsc.connect(bodyFilter);
+    subOsc.connect(bodyFilter);
+    bodyFilter.connect(crankGain);
+    crankGain.connect(masterGain);
+
+    bassOsc.start();
+    subOsc.start();
+
+    const valveNoise = audioCtx.createBufferSource();
+    valveNoise.buffer = noiseBuffer;
+    valveNoise.loop = true;
+
+    exhaustFilter = audioCtx.createBiquadFilter();
+    exhaustFilter.type = 'highpass';
+    exhaustFilter.frequency.value = 1800;
+
+    valveGain = audioCtx.createGain();
+    valveGain.gain.value = 0.015;
+
+    valveNoise.connect(exhaustFilter);
+    exhaustFilter.connect(valveGain);
+    valveGain.connect(masterGain);
+    valveNoise.start();
+
+    audioCtx._bassOsc = bassOsc;
+    audioCtx._subOsc = subOsc;
+    nextPulseTime = audioCtx.currentTime;
+  }
+
+  function scheduleCombustionPulses(currentRpm, loadFactor, isRevCut) {
+    if (!audioCtx || !running || currentRpm < 150) return;
+    const now = audioCtx.currentTime;
+    if (nextPulseTime < now) nextPulseTime = now;
+
+    const firingFreq = (currentRpm / 60) * 2;
+    const period = 1 / firingFreq;
+
+    while (nextPulseTime < now + 0.08) {
+      pulsePhase = (pulsePhase + 1) % 4;
+
+      if (isRevCut && (pulsePhase === 1 || pulsePhase === 3)) {
+        nextPulseTime += period;
         continue;
       }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(203, 213, 225, ${p.alpha})`;
-      ctx.fill();
+
+      const cylPitchVar = [0.97, 1.03, 0.99, 1.01][pulsePhase];
+      const cylAmpVar = [1.05, 0.92, 1.02, 0.95][pulsePhase];
+
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      osc.type = loadFactor > 0.35 ? 'sawtooth' : 'triangle';
+
+      const baseFund = (currentRpm / 60) * 2 * cylPitchVar;
+      osc.frequency.setValueAtTime(baseFund * (1.35 + loadFactor * 0.4), nextPulseTime);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(24, baseFund * 0.85), nextPulseTime + period * 0.85);
+
+      filter.type = 'lowpass';
+      const acisBoost = currentRpm > 4000 ? (currentRpm - 4000) * 0.28 : 0;
+      const cutoff = 160 + currentRpm * 0.14 + loadFactor * 520 + acisBoost;
+      filter.frequency.setValueAtTime(cutoff, nextPulseTime);
+      filter.Q.value = 1.8 + loadFactor * 2.5;
+
+      const peakGain = (0.14 + loadFactor * 0.24) * cylAmpVar;
+      env.gain.setValueAtTime(0.001, nextPulseTime);
+      env.gain.linearRampToValueAtTime(peakGain, nextPulseTime + Math.min(0.008, period * 0.18));
+      env.gain.exponentialRampToValueAtTime(0.001, nextPulseTime + period * 0.92);
+
+      osc.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+
+      osc.start(nextPulseTime);
+      osc.stop(nextPulseTime + period);
+
+      if (currentRpm < 2600) {
+        const tickOsc = audioCtx.createOscillator();
+        const tickGain = audioCtx.createGain();
+        tickOsc.type = 'square';
+        tickOsc.frequency.setValueAtTime(2400 + pulsePhase * 120, nextPulseTime);
+        const tickVol = Math.max(0, (2600 - currentRpm) / 2600) * 0.014;
+        tickGain.gain.setValueAtTime(tickVol, nextPulseTime);
+        tickGain.gain.exponentialRampToValueAtTime(0.0001, nextPulseTime + 0.006);
+        tickOsc.connect(tickGain);
+        tickGain.connect(masterGain);
+        tickOsc.start(nextPulseTime);
+        tickOsc.stop(nextPulseTime + 0.007);
+      }
+
+      nextPulseTime += period;
     }
   }
 
-  function drawValve(x, seatY, lift, color) {
-    ctx.strokeStyle = lift > 0.3 ? color : '#475569';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x, seatY - 22 + lift);
-    ctx.lineTo(x, seatY + lift);
-    ctx.stroke();
+  function updateContinuousAudio(currentRpm, loadFactor) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
 
-    ctx.fillStyle = lift > 0.3 ? color : '#334155';
-    ctx.fillRect(x - 7, seatY + lift - 2, 14, 2.5);
+    if (!running && !starting) {
+      masterGain.gain.setTargetAtTime(0, now, 0.06);
+      return;
+    }
+
+    masterGain.gain.setTargetAtTime(volume * 0.85, now, 0.04);
+
+    const fund = Math.max(18, (currentRpm / 60) * 2);
+    audioCtx._bassOsc.frequency.setTargetAtTime(fund * 0.5, now, 0.03);
+    audioCtx._subOsc.frequency.setTargetAtTime(fund, now, 0.03);
+
+    const intakeFreq = 180 + currentRpm * 0.11 + loadFactor * 480 + (currentRpm > 4000 ? 220 : 0);
+    intakeFilter.frequency.setTargetAtTime(intakeFreq, now, 0.04);
+    intakeFilter.Q.setTargetAtTime(1.2 + loadFactor * 2.8, now, 0.04);
+    noiseGain.gain.setTargetAtTime(0.015 + loadFactor * 0.11 + (currentRpm / MAX_RPM) * 0.04, now, 0.04);
+
+    valveGain.gain.setTargetAtTime(0.008 + (currentRpm / MAX_RPM) * 0.045 + (wear / 100) * 0.03, now, 0.05);
   }
 
-  function drawDynoChart(rpm, curHp, curNm) {
+  function triggerStarterSound() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.linearRampToValueAtTime(220, now + 0.2);
+    osc.frequency.linearRampToValueAtTime(180, now + 0.35);
+    osc.frequency.linearRampToValueAtTime(360, now + 0.45);
+    gain.gain.setValueAtTime(volume * 0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.47);
+  }
+
+  function triggerShiftSound() {
+    if (!audioCtx || !running) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(95, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+    gain.gain.setValueAtTime(volume * 0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  function calcRpmFromSpeed(kmh, ratio) {
+    if (ratio <= 0) return IDLE_RPM;
+    const wheelRpm = (kmh * 1000) / (60 * TIRE_CIRC_M);
+    return wheelRpm * ratio * FINAL_DRIVE;
+  }
+
+  let lastTime = performance.now();
+
+  function updatePhysics(dt) {
+    if (shiftCooldown > 0) shiftCooldown -= dt;
+
+    if (starting) {
+      startTimer -= dt;
+      rpm = 280 + Math.sin(startTimer * 40) * 40;
+      if (startTimer <= 0) {
+        starting = false;
+        running = true;
+        rpm = 1050;
+        stateBadge.textContent = 'РАБОТАЕТ';
+        stateBadge.className = 'badge on';
+      }
+      return;
+    }
+
+    if (!running) {
+      rpm = Math.max(0, rpm - 1800 * dt);
+      speedKmh = Math.max(0, speedKmh - 18 * dt);
+      coolantTemp = Math.max(25, coolantTemp - 0.15 * dt);
+      oilTemp = Math.max(25, oilTemp - 0.15 * dt);
+      return;
+    }
+
+    if (rpm >= MAX_RPM) revCut = true;
+    if (rpm <= REV_LIMIT_DROP) revCut = false;
+
+    const effThrottle = revCut ? 0 : throttle;
+    const wearFactor = 1 - (wear * 0.0022);
+    const maxTq = getMaxTorqueAtRpm(rpm) * wearFactor;
+
+    if (mode === 'P' || mode === 'N') {
+      speedKmh = Math.max(0, speedKmh - 14 * dt);
+      const targetFreeRpm = IDLE_RPM + (effThrottle / 100) * (MAX_RPM - IDLE_RPM + 150);
+      const accelRate = effThrottle > 5 ? 4600 : 2800;
+      if (rpm < targetFreeRpm) {
+        rpm = Math.min(targetFreeRpm, rpm + accelRate * (0.35 + effThrottle / 100) * dt);
+      } else {
+        rpm = Math.max(IDLE_RPM, rpm - 2900 * dt);
+      }
+    } else {
+      const currentRatio = mode === 'R' ? REVERSE_RATIO : GEAR_RATIOS[gear];
+      const totalRatio = currentRatio * FINAL_DRIVE;
+
+      const creepTorque = (effThrottle === 0 && speedKmh < 9) ? 38 : 0;
+      const engineTorque = (maxTq * (effThrottle / 100)) + creepTorque;
+
+      const wheelRadius = TIRE_CIRC_M / (2 * Math.PI);
+      const driveForce = (engineTorque * totalRatio * 0.91) / wheelRadius;
+
+      const speedMs = speedKmh / 3.6;
+      const rollingRes = speedKmh > 0.2 ? (185 + speedMs * 2.2) : 0;
+      const aeroDrag = 0.5 * 1.225 * 0.28 * 2.25 * speedMs * speedMs;
+      const brakeDrag = (effThrottle === 0 && speedKmh > 9) ? 360 : 0;
+
+      const netForce = driveForce - rollingRes - aeroDrag - brakeDrag;
+      const accelMs2 = netForce / 1560;
+
+      speedKmh = Math.max(0, speedKmh + accelMs2 * 3.6 * dt);
+
+      const lockedRpm = calcRpmFromSpeed(speedKmh, currentRatio);
+      const stallRpm = IDLE_RPM + (effThrottle / 100) * 1450;
+      const targetRpm = Math.max(IDLE_RPM, lockedRpm, speedKmh < 25 ? stallRpm : 0);
+
+      rpm += (targetRpm - rpm) * Math.min(1, dt * 11);
+
+      if (mode === 'D' && shiftCooldown <= 0) {
+        const upshiftRpm = 1850 + (throttle / 100) * 4250;
+
+        if (gear < 6 && rpm >= upshiftRpm && speedKmh > gear * 11) {
+          gear++;
+          shiftCooldown = 0.55;
+          triggerShiftSound();
+          updateGearUI();
+        } else if (gear > 1) {
+          const downshiftRpm = 1150 + (throttle / 100) * 2100;
+          const nextLowerRpm = calcRpmFromSpeed(speedKmh, GEAR_RATIOS[gear - 1]);
+          if (rpm < downshiftRpm && nextLowerRpm < 5600) {
+            gear--;
+            shiftCooldown = 0.45;
+            triggerShiftSound();
+            updateGearUI();
+          }
+        }
+      } else if (mode === 'S' && gear > 1 && speedKmh < (gear - 1) * 9 && throttle === 0) {
+        gear--;
+        updateGearUI();
+      }
+    }
+
+    crankAngle = (crankAngle + (rpm / 60) * 360 * dt) % 720;
+
+    const load = (rpm / MAX_RPM) * 0.6 + (effThrottle / 100) * 0.4;
+    const targetCoolant = 85 + load * 16 + (wear * 0.12);
+    const targetOil = 89 + load * 24 + (wear * 0.15);
+
+    coolantTemp += (targetCoolant - coolantTemp) * dt * 0.08;
+    oilTemp += (targetOil - oilTemp) * dt * 0.06;
+
+    if (rpm > 5800 || coolantTemp > 103) {
+      wear = Math.min(100, wear + dt * 0.04);
+    }
+    if (wear > 45 || coolantTemp > 106) {
+      celBadge.style.display = 'inline-block';
+    }
+  }
+
+  function drawEngine() {
+    const w = engineCanvas.width;
+    const h = engineCanvas.height;
+    eCtx.clearRect(0, 0, w, h);
+
+    const phaseOffsets = [0, 540, 180, 360];
+    const colWidth = w / 4;
+
+    const crankCenterY = 235;
+    const crankRadius = 32;
+    const rodLength = 88;
+    const pistonHeight = 34;
+    const pistonWidth = 58;
+    const boreTopY = 52;
+
+    for (let i = 0; i < 4; i++) {
+      const cx = colWidth * i + colWidth / 2;
+      const cycleDeg = (crankAngle + phaseOffsets[i]) % 720;
+      const rad = (cycleDeg * Math.PI) / 180;
+
+      const pinX = cx + Math.sin(rad) * crankRadius;
+      const pinY = crankCenterY - Math.cos(rad) * crankRadius;
+
+      const dx = pinX - cx;
+      const dy = Math.sqrt(Math.max(0, rodLength * rodLength - dx * dx));
+      const wristY = pinY - dy;
+
+      let strokeColor = '#e2e8f0';
+      let strokeName = '';
+      let intakeOpen = 0;
+      let exhaustOpen = 0;
+      let sparkFlash = false;
+
+      if (cycleDeg < 180) {
+        strokeColor = 'rgba(59, 130, 246, 0.22)';
+        strokeName = 'Впуск';
+        intakeOpen = Math.sin((cycleDeg / 180) * Math.PI) * 7;
+      } else if (cycleDeg < 360) {
+        const compRatio = (cycleDeg - 180) / 180;
+        strokeColor = `rgba(245, 158, 11, ${0.15 + compRatio * 0.35})`;
+        strokeName = 'Сжатие';
+        if (cycleDeg > 350 && running) sparkFlash = true;
+      } else if (cycleDeg < 540) {
+        const powerFade = 1 - (cycleDeg - 360) / 180;
+        strokeColor = `rgba(239, 68, 68, ${0.15 + powerFade * 0.55})`;
+        strokeName = 'Раб. ход';
+        if (cycleDeg < 375 && running) sparkFlash = true;
+      } else {
+        strokeColor = 'rgba(100, 116, 139, 0.24)';
+        strokeName = 'Выпуск';
+        exhaustOpen = Math.sin(((cycleDeg - 540) / 180) * Math.PI) * 7;
+      }
+
+      const chamberH = Math.max(8, wristY - pistonHeight / 2 - boreTopY);
+      eCtx.fillStyle = running ? strokeColor : '#f1f5f9';
+      eCtx.fillRect(cx - pistonWidth / 2, boreTopY, pistonWidth, chamberH);
+
+      eCtx.strokeStyle = '#94a3b8';
+      eCtx.lineWidth = 2;
+      eCtx.strokeRect(cx - pistonWidth / 2, boreTopY, pistonWidth, 148);
+
+      eCtx.fillStyle = '#3b82f6';
+      eCtx.fillRect(cx - 20, boreTopY - 6 + intakeOpen, 14, 6);
+      eCtx.fillStyle = '#64748b';
+      eCtx.fillRect(cx + 6, boreTopY - 6 + exhaustOpen, 14, 6);
+
+      eCtx.fillStyle = '#475569';
+      eCtx.fillRect(cx - 3, boreTopY - 12, 6, 12);
+      if (sparkFlash && !revCut) {
+        eCtx.beginPath();
+        eCtx.arc(cx, boreTopY + 4, 9, 0, Math.PI * 2);
+        eCtx.fillStyle = '#fef08a';
+        eCtx.fill();
+        eCtx.strokeStyle = '#f59e0b';
+        eCtx.stroke();
+      }
+
+      eCtx.beginPath();
+      eCtx.moveTo(cx, wristY);
+      eCtx.lineTo(pinX, pinY);
+      eCtx.strokeStyle = '#475569';
+      eCtx.lineWidth = 7;
+      eCtx.lineCap = 'round';
+      eCtx.stroke();
+
+      eCtx.fillStyle = '#cbd5e1';
+      eCtx.strokeStyle = '#334155';
+      eCtx.lineWidth = 1.5;
+      eCtx.fillRect(cx - pistonWidth / 2 + 1, wristY - pistonHeight / 2, pistonWidth - 2, pistonHeight);
+      eCtx.strokeRect(cx - pistonWidth / 2 + 1, wristY - pistonHeight / 2, pistonWidth - 2, pistonHeight);
+
+      eCtx.beginPath();
+      eCtx.moveTo(cx - pistonWidth / 2 + 2, wristY - 10);
+      eCtx.lineTo(cx + pistonWidth / 2 - 2, wristY - 10);
+      eCtx.moveTo(cx - pistonWidth / 2 + 2, wristY - 5);
+      eCtx.lineTo(cx + pistonWidth / 2 - 2, wristY - 5);
+      eCtx.strokeStyle = '#0f172a';
+      eCtx.stroke();
+
+      eCtx.beginPath();
+      eCtx.arc(cx, crankCenterY, crankRadius + 5, 0, Math.PI * 2);
+      eCtx.strokeStyle = '#e2e8f0';
+      eCtx.lineWidth = 1;
+      eCtx.stroke();
+
+      eCtx.beginPath();
+      eCtx.moveTo(cx, crankCenterY);
+      eCtx.lineTo(pinX, pinY);
+      eCtx.strokeStyle = '#64748b';
+      eCtx.lineWidth = 9;
+      eCtx.stroke();
+
+      eCtx.beginPath();
+      eCtx.arc(cx, crankCenterY, 7, 0, Math.PI * 2);
+      eCtx.fillStyle = '#1e293b';
+      eCtx.fill();
+
+      eCtx.beginPath();
+      eCtx.arc(pinX, pinY, 5, 0, Math.PI * 2);
+      eCtx.fillStyle = '#ef4444';
+      eCtx.fill();
+
+      eCtx.fillStyle = '#0f172a';
+      eCtx.font = 'bold 12px sans-serif';
+      eCtx.textAlign = 'center';
+      eCtx.fillText('Цил. ' + (i + 1), cx, 22);
+
+      eCtx.fillStyle = '#64748b';
+      eCtx.font = '11px sans-serif';
+      eCtx.fillText(running ? strokeName : 'Стоп', cx, 298);
+    }
+  }
+
+  function drawDyno() {
     const w = dynoCanvas.width;
     const h = dynoCanvas.height;
-    dctx.clearRect(0, 0, w, h);
+    dCtx.clearRect(0, 0, w, h);
 
-    const padL = 28, padR = 14, padT = 10, padB = 18;
+    const padL = 38, padR = 38, padT = 18, padB = 26;
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
 
-    dctx.strokeStyle = '#f1f5f9';
-    dctx.lineWidth = 1;
-    for (let g = 0; g <= 4; g++) {
-      const y = padT + (plotH / 4) * g;
-      dctx.beginPath();
-      dctx.moveTo(padL, y);
-      dctx.lineTo(w - padR, y);
-      dctx.stroke();
+    dCtx.strokeStyle = '#e2e8f0';
+    dCtx.lineWidth = 1;
+    for (let r = 1000; r <= 6500; r += 1000) {
+      const x = padL + ((r - 650) / (6500 - 650)) * plotW;
+      dCtx.beginPath();
+      dCtx.moveTo(x, padT);
+      dCtx.lineTo(x, h - padB);
+      dCtx.stroke();
+
+      dCtx.fillStyle = '#64748b';
+      dCtx.font = '10px sans-serif';
+      dCtx.textAlign = 'center';
+      dCtx.fillText((r / 1000).toFixed(0) + 'k', x, h - 8);
     }
 
-    dctx.lineWidth = 2;
-
-    dctx.strokeStyle = '#3b82f6';
-    dctx.beginPath();
-    for (let r = 600; r <= 7000; r += 200) {
-      const norm = (r - 4100) / 3100;
-      const nm = 231 * Math.max(0.58, 1 - 0.38 * norm * norm);
-      const x = padL + ((r - 600) / 6400) * plotW;
-      const y = padT + plotH - (nm / 250) * plotH;
-      if (r === 600) dctx.moveTo(x, y);
-      else dctx.lineTo(x, y);
+    dCtx.beginPath();
+    for (let i = 0; i < TORQUE_CURVE.length; i++) {
+      const [r, t] = TORQUE_CURVE[i];
+      const x = padL + ((r - 650) / (6500 - 650)) * plotW;
+      const y = h - padB - (t / 260) * plotH;
+      if (i === 0) dCtx.moveTo(x, y);
+      else dCtx.lineTo(x, y);
     }
-    dctx.stroke();
+    dCtx.strokeStyle = '#f59e0b';
+    dCtx.lineWidth = 2.5;
+    dCtx.stroke();
 
-    dctx.strokeStyle = '#eb0a1e';
-    dctx.beginPath();
-    for (let r = 600; r <= 7000; r += 200) {
-      const norm = (r - 4100) / 3100;
-      const nm = 231 * Math.max(0.58, 1 - 0.38 * norm * norm);
-      const hp = Math.min(181, (nm * r) / 7023);
-      const x = padL + ((r - 600) / 6400) * plotW;
-      const y = padT + plotH - (hp / 200) * plotH;
-      if (r === 600) dctx.moveTo(x, y);
-      else dctx.lineTo(x, y);
+    dCtx.beginPath();
+    for (let i = 0; i < TORQUE_CURVE.length; i++) {
+      const [r, t] = TORQUE_CURVE[i];
+      const hp = calcPowerHp(t, r);
+      const x = padL + ((r - 650) / (6500 - 650)) * plotW;
+      const y = h - padB - (hp / 200) * plotH;
+      if (i === 0) dCtx.moveTo(x, y);
+      else dCtx.lineTo(x, y);
     }
-    dctx.stroke();
+    dCtx.strokeStyle = '#2563eb';
+    dCtx.lineWidth = 2.5;
+    dCtx.stroke();
 
-    if (rpm >= 550) {
-      const curX = padL + (Math.min(7000, Math.max(600, rpm)) - 600) / 6400 * plotW;
-      dctx.strokeStyle = '#94a3b8';
-      dctx.setLineDash([3, 3]);
-      dctx.beginPath();
-      dctx.moveTo(curX, padT);
-      dctx.lineTo(curX, padT + plotH);
-      dctx.stroke();
-      dctx.setLineDash([]);
+    dCtx.fillStyle = '#2563eb';
+    dCtx.font = 'bold 10px sans-serif';
+    dCtx.textAlign = 'left';
+    dCtx.fillText('181 л.с.', 4, padT + 8);
 
-      const hpY = padT + plotH - (curHp / 200) * plotH;
-      dctx.fillStyle = '#eb0a1e';
-      dctx.beginPath();
-      dctx.arc(curX, hpY, 4, 0, Math.PI * 2);
-      dctx.fill();
+    dCtx.fillStyle = '#d97706';
+    dCtx.textAlign = 'right';
+    dCtx.fillText('231 Н·м', w - 4, padT + 8);
 
-      const nmY = padT + plotH - (curNm / 250) * plotH;
-      dctx.fillStyle = '#3b82f6';
-      dctx.beginPath();
-      dctx.arc(curX, nmY, 4, 0, Math.PI * 2);
-      dctx.fill();
+    if (running && rpm >= 650) {
+      const curX = padL + ((Math.min(6500, rpm) - 650) / (6500 - 650)) * plotW;
+      const wearFactor = 1 - (wear * 0.0022);
+      const loadFactor = (mode === 'P' || mode === 'N') ? 0.15 : (0.15 + (throttle / 100) * 0.85);
+      const curTq = getMaxTorqueAtRpm(rpm) * wearFactor * loadFactor;
+      const curHp = calcPowerHp(curTq, rpm);
+
+      const yTq = h - padB - (curTq / 260) * plotH;
+      const yHp = h - padB - (curHp / 200) * plotH;
+
+      dCtx.beginPath();
+      dCtx.moveTo(curX, padT);
+      dCtx.lineTo(curX, h - padB);
+      dCtx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+      dCtx.setLineDash([4, 4]);
+      dCtx.stroke();
+      dCtx.setLineDash([]);
+
+      dCtx.beginPath();
+      dCtx.arc(curX, yTq, 4.5, 0, Math.PI * 2);
+      dCtx.fillStyle = '#f59e0b';
+      dCtx.fill();
+
+      dCtx.beginPath();
+      dCtx.arc(curX, yHp, 4.5, 0, Math.PI * 2);
+      dCtx.fillStyle = '#2563eb';
+      dCtx.fill();
     }
-
-    dctx.fillStyle = '#94a3b8';
-    dctx.font = '10px sans-serif';
-    dctx.textAlign = 'center';
-    [650, 2000, 3000, 4000, 5000, 6000, 7000].forEach(val => {
-      const x = padL + ((val - 600) / 6400) * plotW;
-      dctx.fillText(val, x, h - 4);
-    });
   }
 
   function updateUI() {
-    rpmDisplay.textContent = Math.round(currentRpm);
-    rpmDisplay.style.color = currentRpm >= 6200 ? '#eb0a1e' : '#0f172a';
-    speedDisplay.textContent = Math.round(speedKmh);
+    rpmVal.textContent = Math.round(rpm) + ' об/мин';
+    speedVal.textContent = Math.round(speedKmh) + ' км/ч';
 
-    if (!isRunning || currentRpm < 100) {
-      fuelDisplay.textContent = '0.0';
-      fuelUnit.textContent = 'л/ч';
-    } else if (speedKmh < 5) {
-      const lph = 0.72 + ((currentRpm - IDLE_RPM_PN) / MAX_RPM) * 6.5 + (throttle / 100) * 4.2;
-      fuelDisplay.textContent = Math.max(0.7, lph).toFixed(1);
-      fuelUnit.textContent = 'л/ч';
+    if (!running) {
+      hpVal.textContent = '0';
+      tqVal.textContent = '0';
+      fuelVal.textContent = '0.0 л/ч';
+      statusVal.textContent = starting ? 'Запуск...' : 'Ожидание';
+      statusVal.className = 't-val';
     } else {
-      const l100 = 6.2 + (throttle / 100) * 15.5 + (currentRpm / MAX_RPM) * 4.5;
-      fuelDisplay.textContent = l100.toFixed(1);
-      fuelUnit.textContent = 'л/100км';
+      const wearFactor = 1 - (wear * 0.0022);
+      const loadRatio = (mode === 'P' || mode === 'N')
+        ? (0.08 + (throttle / 100) * 0.25)
+        : (0.12 + (throttle / 100) * 0.88);
+
+      const curTq = getMaxTorqueAtRpm(rpm) * wearFactor * loadRatio;
+      const curHp = calcPowerHp(curTq, rpm);
+
+      hpVal.textContent = Math.round(curHp);
+      tqVal.textContent = Math.round(curTq);
+
+      const fuelRate = revCut ? 0.0 : (0.85 + (curHp / 181) * 35.5);
+      fuelVal.textContent = fuelRate.toFixed(1) + ' л/ч';
+
+      if (revCut) {
+        statusVal.textContent = 'ОТСЕЧКА 6500!';
+        statusVal.className = 't-val crit';
+      } else if (rpm > 4000) {
+        statusVal.textContent = 'ACIS: Короткий впуск';
+        statusVal.className = 't-val warn';
+      } else if (throttle > 80) {
+        statusVal.textContent = 'Кикдаун / Нагрузка';
+        statusVal.className = 't-val warn';
+      } else {
+        statusVal.textContent = 'Штатный режим';
+        statusVal.className = 't-val';
+      }
     }
 
-    if (limiterCut) {
-      limiterDisplay.textContent = 'ОТСЕЧКА! (Хлопки)';
-      limiterDisplay.style.color = '#eb0a1e';
-    } else if (coolantTemp > 105) {
-      limiterDisplay.textContent = 'ПЕРЕГРЕВ!';
-      limiterDisplay.style.color = '#ea580c';
-    } else {
-      limiterDisplay.textContent = isRunning ? 'Норма' : 'Ожидание';
-      limiterDisplay.style.color = '#10b981';
-    }
+    acisStatus.textContent = (running && rpm > 4000) ? 'ACIS: Короткий тракт (>4000)' : 'ACIS: Длинный тракт';
 
-    coolantVal.textContent = `${Math.round(coolantTemp)} °C`;
-    oilVal.textContent = `${Math.round(oilTemp)} °C`;
+    coolantText.textContent = Math.round(coolantTemp) + ' °C';
+    coolantBar.style.width = Math.min(100, Math.max(10, ((coolantTemp - 20) / 100) * 100)) + '%';
+    coolantBar.style.background = coolantTemp > 102 ? '#ef4444' : (coolantTemp > 95 ? '#f59e0b' : '#10b981');
 
-    const cPct = Math.min(100, Math.max(5, ((coolantTemp - 20) / 110) * 100));
-    coolantBar.style.width = `${cPct}%`;
-    coolantBar.style.background = coolantTemp > 104 ? '#ef4444' : (coolantTemp > 96 ? '#f59e0b' : '#10b981');
+    oilText.textContent = Math.round(oilTemp) + ' °C';
+    oilBar.style.width = Math.min(100, Math.max(10, ((oilTemp - 20) / 115) * 100)) + '%';
+    oilBar.style.background = oilTemp > 112 ? '#ef4444' : (oilTemp > 103 ? '#f59e0b' : '#10b981');
 
-    const oPct = Math.min(100, Math.max(5, ((oilTemp - 20) / 120) * 100));
-    oilBar.style.width = `${oPct}%`;
-    oilBar.style.background = oilTemp > 116 ? '#ef4444' : (oilTemp > 105 ? '#f59e0b' : '#10b981');
-
-    wearDisplay.textContent = `${wear.toFixed(1)}%`;
-    wearBar.style.width = `${wear}%`;
-    wearBar.style.background = wear > 65 ? '#ef4444' : (wear > 30 ? '#f59e0b' : '#10b981');
-
-    if (wear > 55 || coolantTemp > 106 || isSeized) {
-      checkEngineBadge.classList.add('active');
-    } else {
-      checkEngineBadge.classList.remove('active');
-    }
-
-    if (isSeized) {
-      wearStatus.textContent = 'Двигатель заклинил от перегрева!';
-    } else if (wear > 65) {
-      wearStatus.textContent = 'Критический износ колец • Падение тяги';
-    } else if (wear > 30) {
-      wearStatus.textContent = 'Повышенный расход масла';
-    } else {
-      wearStatus.textContent = 'Компрессия в норме (13.5 бар)';
-    }
-
-    const { hp, nm } = getEngineOutput(currentRpm, throttle, wear, coolantTemp);
-    hpDisplay.textContent = hp;
-    nmDisplay.textContent = nm;
-    drawDynoChart(currentRpm, hp, nm);
+    wearText.textContent = wear.toFixed(1) + '%';
+    const comp = Math.max(7.5, 13.6 - (wear * 0.055));
+    compText.textContent = comp.toFixed(1) + ' бар';
   }
 
-  let lastTs = performance.now();
-  function frame(now) {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
 
     updatePhysics(dt);
-    updateEngineSound(currentRpm, throttle, limiterCut);
-    drawFourCylinders(dt);
+
+    const loadFactor = (mode === 'P' || mode === 'N')
+      ? (throttle / 100) * 0.45
+      : (throttle / 100);
+
+    scheduleCombustionPulses(rpm, loadFactor, revCut);
+    updateContinuousAudio(rpm, loadFactor);
+
+    drawEngine();
+    drawDyno();
     updateUI();
 
-    requestAnimationFrame(frame);
+    requestAnimationFrame(loop);
   }
 
-  requestAnimationFrame(frame);
+  updateGearUI();
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
