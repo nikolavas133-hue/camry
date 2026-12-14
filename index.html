@@ -592,40 +592,66 @@
     nextPulseTime = audioCtx.currentTime;
   }
 
-  // ===== Звук 2AR-FE: гармоники частоты вспышек (4 цил. = 2 вспышки на оборот) через резонансы штатной трассы =====
+  // ===== Звук 2AR-FE: вспышки цилиндров -> выхлопная труба как линия задержки с отражениями =====
+  let pulseBuf = null, pipeIn = null, exhLp = null;
+
   function initEngineSynth() {
     const sr = audioCtx.sampleRate;
     wBuf = audioCtx.createBuffer(1, sr * 2, sr);
     const d = wBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
+    // один импульс выпуска: короткий «хлопок» из фильтрованного шума и низкого толчка
+    const pl = Math.floor(sr * 0.02);
+    pulseBuf = audioCtx.createBuffer(1, pl, sr);
+    const pd = pulseBuf.getChannelData(0);
+    let lp = 0;
+    for (let i = 0; i < pl; i++) {
+      const t = i / sr;
+      lp += (Math.random() * 2 - 1 - lp) * 0.35;
+      pd[i] = lp * Math.exp(-t * 300) + Math.sin(2 * Math.PI * 70 * t) * Math.exp(-t * 180) * 0.8;
+    }
+
+    // две трубы (коллектор и глушитель), резонансы фиксированы и не зависят от оборотов
+    pipeIn = audioCtx.createGain();
+    const pipeOut = audioCtx.createGain();
+    pipeOut.gain.value = 0.5;
+    [[0.0048, -0.62], [0.0081, -0.55]].forEach(([td, fb]) => {
+      const sum = audioCtx.createGain();
+      const dl = audioCtx.createDelay(0.05);
+      dl.delayTime.value = td;
+      const lpf = audioCtx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.value = 1400;
+      const fbk = audioCtx.createGain();
+      fbk.gain.value = fb;
+      pipeIn.connect(sum);
+      sum.connect(dl);
+      dl.connect(lpf);
+      lpf.connect(fbk);
+      fbk.connect(sum);
+      sum.connect(pipeOut);
+    });
+
     const sat = audioCtx.createWaveShaper();
     const c = new Float32Array(1024);
     for (let i = 0; i < 1024; i++) {
       const x = i / 511.5 - 1;
-      c[i] = Math.tanh(x * 2) / Math.tanh(2);
+      c[i] = Math.tanh(x * 1.6) / Math.tanh(1.6);
     }
     sat.curve = c;
-    sat.oversample = '2x';
-    const tone = audioCtx.createBiquadFilter();
-    tone.type = 'lowpass';
-    tone.frequency.value = 4500;
-    sat.connect(tone);
-    tone.connect(masterGain);
+    exhLp = audioCtx.createBiquadFilter();
+    exhLp.type = 'lowpass';
+    exhLp.frequency.value = 1200;
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 45;
+    pipeOut.connect(sat);
+    sat.connect(exhLp);
+    exhLp.connect(hp);
+    hp.connect(masterGain);
 
-    for (let i = 0; i < ENG_N; i++) {
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = 'sine';
-      o.frequency.value = 50;
-      g.gain.value = 0;
-      o.connect(g);
-      g.connect(sat);
-      o.start();
-      engOsc.push(o);
-      engGain.push(g);
-    }
-
+    // шум впуска и тихий шум выхлопа
     const src = audioCtx.createBufferSource();
     src.buffer = wBuf;
     src.loop = true;
@@ -649,36 +675,41 @@
     src.start();
   }
 
-  const lor = (f, fc, bw) => 1 / (1 + ((f - fc) / bw) ** 2);
-  function engineTF(f, load) {
-    const h = 0.15 + 0.9 * lor(f, 95, 55) + 0.7 * lor(f, 185, 80) + 0.8 * lor(f, 310, 110)
-            + 0.9 * lor(f, 620, 220) + 0.5 * lor(f, 1100, 350);
-    const fc = 900 + 1500 * load;
-    return h / (1 + (f / fc) ** 2);
-  }
-
-  // Тики форсунок на холостом ходу
   function scheduleCombustionPulses(currentRpm, loadFactor, isRevCut) {
-    if (!audioCtx || !running || !wBuf || currentRpm < 150 || currentRpm > 3000) return;
+    if (!audioCtx || !running || !pulseBuf || currentRpm < 150) return;
     const now = audioCtx.currentTime;
     if (nextPulseTime < now) nextPulseTime = now;
     const period = 1 / ((currentRpm / 60) * 2);
     while (nextPulseTime < now + 0.08) {
-      const t = nextPulseTime;
+      pulsePhase = (pulsePhase + 1) % 4;
+      if (isRevCut && pulsePhase % 2 === 1) { nextPulseTime += period; continue; }
+      const t = Math.max(now, nextPulseTime + (Math.random() - 0.5) * 0.0004);
       const src = audioCtx.createBufferSource();
-      src.buffer = wBuf;
-      const f = audioCtx.createBiquadFilter();
-      f.type = 'bandpass';
-      f.frequency.value = 2600 + Math.random() * 500;
-      f.Q.value = 2;
+      src.buffer = pulseBuf;
+      src.playbackRate.value = 0.9 + loadFactor * 0.3 + (Math.random() - 0.5) * 0.08;
       const g = audioCtx.createGain();
-      g.gain.setValueAtTime(Math.max(0, (3000 - currentRpm) / 3000) * 0.04, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.008);
-      src.connect(f);
-      f.connect(g);
-      g.connect(masterGain);
-      src.start(t, Math.random());
-      src.stop(t + 0.01);
+      const rough = 0.1 + 0.15 * Math.max(0, 1 - currentRpm / 2500);
+      g.gain.value = (0.18 + 0.55 * loadFactor) * [1.05, 0.93, 1.02, 0.96][pulsePhase] * (1 + (Math.random() - 0.5) * rough * 2);
+      src.connect(g);
+      g.connect(pipeIn);
+      src.start(t);
+
+      if (currentRpm < 3000) {
+        const ts = audioCtx.createBufferSource();
+        ts.buffer = wBuf;
+        const f = audioCtx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 2600 + Math.random() * 500;
+        f.Q.value = 2;
+        const tg = audioCtx.createGain();
+        tg.gain.setValueAtTime(Math.max(0, (3000 - currentRpm) / 3000) * 0.04, t);
+        tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.008);
+        ts.connect(f);
+        f.connect(tg);
+        tg.connect(masterGain);
+        ts.start(t, Math.random());
+        ts.stop(t + 0.01);
+      }
       nextPulseTime += period;
     }
   }
@@ -695,17 +726,9 @@
     crankGain.gain.setTargetAtTime(0, now, 0.05);
     valveGain.gain.setTargetAtTime(0.006 + (currentRpm / MAX_RPM) * 0.02 + (wear / 100) * 0.02, now, 0.05);
 
-    jit = jit * 0.97 + (Math.random() - 0.5) * 0.0016;
-    const crank = Math.max(8, currentRpm / 60) * (1 + jit);
     const cut = revCut ? (Math.floor(now * 18) % 2 ? 0.1 : 0.5) : 1;
-    const lvl = (running ? 1 : 0.5) * (0.35 + 0.65 * loadFactor) * cut;
-    for (let n = 1; n <= ENG_N; n++) {
-      const f = crank * 2 * n;
-      engOsc[n - 1].frequency.setTargetAtTime(f, now, 0.02);
-      engGain[n - 1].gain.setTargetAtTime(0.06 * lvl * engineTF(f, loadFactor) / Math.pow(n, 0.85), now, 0.03);
-    }
-
     const rn = currentRpm / MAX_RPM;
+    exhLp.frequency.setTargetAtTime(700 + currentRpm * 0.15 + loadFactor * 1300, now, 0.05);
     roarBand.frequency.setTargetAtTime(380 + currentRpm * 0.1 + (currentRpm > 4000 ? 260 : 0), now, 0.04);
     roarGain.gain.setTargetAtTime((0.02 + 0.45 * loadFactor * (0.3 + rn)) * cut, now, 0.05);
     hissGain.gain.setTargetAtTime((0.02 + 0.2 * loadFactor * rn) * cut, now, 0.05);
