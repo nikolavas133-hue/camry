@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Toyota Camry 55 (2.5L 2AR-FE) — Интерактивный симулятор двигателя</title>
-<meta name="description" content="Реалистичный 2D-симулятор двигателя Toyota Camry 55 (2.5L 2AR-FE): холостой ход 650 об/мин, масло 5W-30, 4 цилиндра (1-3-4-2), АКПП U760E и реалистичный пульсирующий звук мотора.">
+<title>Toyota Camry 55 (2.5L 2AR-FE) — Симулятор двигателя и АКПП</title>
+<meta name="description" content="Точный 2D-симулятор Toyota Camry XV55 (2.5L 2AR-FE): сбалансированный тихий звук Dual VVT-i, плавная АКПП U760E (D1-D6), рабочая температура 84-90 °C, 4 цилиндра (1-3-4-2).">
 <meta property="og:title" content="Toyota Camry 55 (2.5L 2AR-FE) — Симулятор двигателя">
-<meta property="og:description" content="Реалистичный 2D-симулятор мотора 2AR-FE: холостые 650 об/мин, масло 5W-30, 4 цилиндра, АКПП P-R-N-D-S, отсечка и перегрев.">
+<meta property="og:description" content="Интерактивный 2D-симулятор мотора 2AR-FE: мягкий звук Toyota, быстрая АКПП U760E, реальный тепловой режим 84-90 °C, 4 цилиндра.">
 <meta property="og:type" content="website">
 <style>
   :root {
@@ -472,7 +472,7 @@
     <div class="top-bar">
       <div class="title-block">
         <h1>Toyota Camry XV55 • 2.5L 2AR-FE</h1>
-        <p>Рядный 4-цилиндровый • Порядок работы 1-3-4-2 • Dual VVT-i</p>
+        <p>Рядный 4-цилиндровый • Балансирные валы • Dual VVT-i • Порядок 1-3-4-2</p>
       </div>
       <div class="indicators-row">
         <span class="badge check-engine" id="checkEngineBadge">CHECK ENGINE</span>
@@ -526,14 +526,14 @@
       <div class="temp-card">
         <div class="temp-top">
           <span>Охл. жидкость (ОЖ)</span>
-          <b id="coolantVal">88 °C</b>
+          <b id="coolantVal">85 °C</b>
         </div>
         <div class="temp-bar"><div class="temp-fill" id="coolantBar"></div></div>
       </div>
       <div class="temp-card">
         <div class="temp-top">
           <span>Масло 5W-30</span>
-          <b id="oilVal">92 °C</b>
+          <b id="oilVal">89 °C</b>
         </div>
         <div class="temp-bar"><div class="temp-fill" id="oilBar"></div></div>
       </div>
@@ -542,7 +542,7 @@
     <div>
       <div class="section-label">
         <span>АКПП U760E (6-ступ.)</span>
-        <span id="gearHint">Паркинг (трансмиссия заблокирована)</span>
+        <span id="gearHint">Паркинг (холостые ~650 об/мин)</span>
       </div>
       <div class="gearbox">
         <button class="gear-btn active" data-gear="P">P</button>
@@ -587,7 +587,7 @@
     <div class="audio-bar">
       <span class="audio-status" id="audioLed"></span>
       <span style="font-size:11px; font-weight:600; color:var(--text-muted);">Звук</span>
-      <input type="range" id="volumeSlider" min="0" max="100" value="85" style="margin-top:0;">
+      <input type="range" id="volumeSlider" min="0" max="100" value="80" style="margin-top:0;">
       <button class="test-sound-btn" id="testSoundBtn">Газануть</button>
     </div>
 
@@ -600,13 +600,13 @@
 
 <script>
 (() => {
-  // === РЕАЛЬНЫЕ ПАРАМЕТРЫ TOYOTA CAMRY 55 2.5L 2AR-FE ===
-  const IDLE_RPM_PN = 650; // Реальный холостой ход прогретого 2AR-FE в P/N
-  const IDLE_RPM_DR = 580; // Под нагрузкой гидротрансформатора в D/R
+  // === ЗАВОДСКИЕ ХАРАКТЕРИСТИКИ TOYOTA CAMRY 55 2.5L 2AR-FE + АКПП U760E ===
+  const IDLE_RPM_PN = 650;
+  const IDLE_RPM_DR = 580;
   const MAX_RPM = 7000;
-  const CUTOFF_RPM = 6400; // Заводская отсечка 2AR-FE
+  const CUTOFF_RPM = 6400;
 
-  // Порядок работы цилиндров 1-3-4-2
+  // Порядок работы 1-3-4-2
   const CYLINDER_OFFSETS = [0, 540, 180, 360];
 
   let isRunning = false;
@@ -617,10 +617,11 @@
   let crankAngle = 0;
   let gearMode = 'P';
   let currentGear = 1;
+  let shiftCooldown = 0;
   let speedKmh = 0;
   let wear = 3.0;
-  let coolantTemp = 88.0; // Прогретый мотор
-  let oilTemp = 92.0;     // Масло 5W-30
+  let coolantTemp = 85.0; // Рабочая температура термостата 2AR-FE (82-87 °C)
+  let oilTemp = 89.0;     // Рабочая температура масла 5W-30 при спокойной езде
   let limiterCut = false;
   let backfireTimer = 0;
   let steamParticles = [];
@@ -659,12 +660,23 @@
   const audioLed = document.getElementById('audioLed');
   const testSoundBtn = document.getElementById('testSoundBtn');
 
-  // === РЕАЛИСТИЧНЫЙ СИНТЕЗ ЗВУКА 4-ЦИЛИНДРОВОГО ДВС (ИМПУЛЬСНАЯ МОДЕЛЬ) ===
+  // === СБАЛАНСИРОВАННЫЙ ЗВУК TOYOTA 2AR-FE (С БАЛАНСИРНЫМИ ВАЛАМИ И ШТАТНЫМ ГЛУШИТЕЛЕМ) ===
+  // В отличие от «Жигулей» (где слышны отдельные грубые удары 2-го порядка и звон клапанов),
+  // 2AR-FE оснащён блоком балансирных валов и двойным глушителем:
+  // на холостых он работает почти бесшумно (мягкое шуршание ремня/форсунок и ровный глубокий бархатный фон),
+  // а при наборе оборотов появляется чистый, плотный, ровный голос японской четвёрки без «тракторного» тарахтения.
   let audioCtx = null;
   let masterGain = null;
   let noiseBuffer = null;
-  let mechFilter = null;
-  let mechGain = null;
+
+  let oscBody = null;      // Основной бархатный тон 2-го порядка (частота вспышек)
+  let oscSmooth = null;    // Мягкая октава (сглаживает «тарахтение»)
+  let oscIntake = null;    // Приятный баритон впускного коллектора ACIS при открытии дросселя
+  let mainFilter = null;
+  let engineGain = null;
+
+  let airFilter = null;
+  let airGain = null;
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -675,31 +687,69 @@
       masterGain.gain.value = 1.0;
       masterGain.connect(audioCtx.destination);
 
-      // Буфер шума для звука впуска, форсунок и выхлопных газов
+      // Фильтр глушителя Toyota (срезает резкий треск и дребезг)
+      mainFilter = audioCtx.createBiquadFilter();
+      mainFilter.type = 'lowpass';
+      mainFilter.frequency.value = 115;
+      mainFilter.Q.value = 1.1;
+
+      engineGain = audioCtx.createGain();
+      engineGain.gain.value = 0;
+
+      // 1. Гладкий синусоидально-треугольный основной тон (никакого жёсткого sawtooth/квадрата!)
+      oscBody = audioCtx.createOscillator();
+      oscBody.type = 'sine';
+      oscBody.frequency.value = 21.6; // 650 об/мин * 2 / 60
+
+      // 2. Мягкая гармоника для плотности звука
+      oscSmooth = audioCtx.createOscillator();
+      oscSmooth.type = 'triangle';
+      oscSmooth.frequency.value = 43.3;
+      const smoothGain = audioCtx.createGain();
+      smoothGain.gain.value = 0.25;
+
+      // 3. Резонатор впуска (включается плавно при нажатии газа > 30%)
+      oscIntake = audioCtx.createOscillator();
+      oscIntake.type = 'sine';
+      oscIntake.frequency.value = 65;
+      const intakeGain = audioCtx.createGain();
+      intakeGain.gain.value = 0.18;
+
+      oscBody.connect(mainFilter);
+      oscSmooth.connect(smoothGain);
+      smoothGain.connect(mainFilter);
+      oscIntake.connect(intakeGain);
+      intakeGain.connect(mainFilter);
+
+      mainFilter.connect(engineGain);
+      engineGain.connect(masterGain);
+
+      // Шум воздушного потока впуска и тихий шелест навесного
       const len = audioCtx.sampleRate * 2;
       noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
-      // Непрерывный мягкий шелест ГРМ / впуска (без противного гула пилы)
-      const mechSrc = audioCtx.createBufferSource();
-      mechSrc.buffer = noiseBuffer;
-      mechSrc.loop = true;
+      const airSrc = audioCtx.createBufferSource();
+      airSrc.buffer = noiseBuffer;
+      airSrc.loop = true;
 
-      mechFilter = audioCtx.createBiquadFilter();
-      mechFilter.type = 'bandpass';
-      mechFilter.frequency.value = 320;
-      mechFilter.Q.value = 1.8;
+      airFilter = audioCtx.createBiquadFilter();
+      airFilter.type = 'bandpass';
+      airFilter.frequency.value = 420;
+      airFilter.Q.value = 0.9;
 
-      mechGain = audioCtx.createGain();
-      mechGain.gain.value = 0;
+      airGain = audioCtx.createGain();
+      airGain.gain.value = 0;
 
-      mechSrc.connect(mechFilter);
-      mechFilter.connect(mechGain);
-      mechGain.connect(masterGain);
-      mechSrc.start();
+      airSrc.connect(airFilter);
+      airFilter.connect(airGain);
+      airGain.connect(masterGain);
+
+      oscBody.start();
+      oscSmooth.start();
+      oscIntake.start();
+      airSrc.start();
     }
 
     if (audioCtx.state === 'suspended') {
@@ -708,63 +758,6 @@
     audioLed.classList.toggle('on', audioCtx.state === 'running');
   }
 
-  // Реалистичный звук каждого такта рабочего хода в цилиндре (мягкий басовый импульс + выхлоп)
-  function playCombustionPulse(rpm, thr) {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const userVol = Number(volumeSlider.value) / 100;
-    if (userVol <= 0.01) return;
-
-    const now = audioCtx.currentTime;
-    const rpmNorm = Math.min(1, rpm / MAX_RPM);
-    const loadNorm = thr / 100;
-
-    // 1. Басовый толчок вспышки в цилиндре (низкочастотный удар поршня/выхлопа)
-    const osc = audioCtx.createOscillator();
-    osc.type = 'triangle';
-    const baseFreq = 52 + rpmNorm * 68 + loadNorm * 22;
-    osc.frequency.setValueAtTime(baseFreq * 1.45, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(32, baseFreq * 0.55), now + 0.065);
-
-    const lp = audioCtx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(160 + rpmNorm * 480 + loadNorm * 320, now);
-
-    const pulseGain = audioCtx.createGain();
-    const amp = (0.22 + loadNorm * 0.25 + rpmNorm * 0.15) * userVol;
-    pulseGain.gain.setValueAtTime(0.001, now);
-    pulseGain.gain.linearRampToValueAtTime(amp, now + 0.008);
-    pulseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-
-    osc.connect(lp);
-    lp.connect(pulseGain);
-    pulseGain.connect(masterGain);
-
-    osc.start(now);
-    osc.stop(now + 0.08);
-
-    // 2. Короткий воздушный импульс выхлопного тракта и форсунок
-    const puff = audioCtx.createBufferSource();
-    puff.buffer = noiseBuffer;
-
-    const puffFilter = audioCtx.createBiquadFilter();
-    puffFilter.type = 'bandpass';
-    puffFilter.frequency.setValueAtTime(190 + rpmNorm * 650 + loadNorm * 400, now);
-    puffFilter.Q.value = 1.4;
-
-    const puffGain = audioCtx.createGain();
-    const puffAmp = (0.08 + loadNorm * 0.18 + rpmNorm * 0.14) * userVol;
-    puffGain.gain.setValueAtTime(0.001, now);
-    puffGain.gain.linearRampToValueAtTime(puffAmp, now + 0.006);
-    puffGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-
-    puff.connect(puffFilter);
-    puffFilter.connect(puffGain);
-    puffGain.connect(masterGain);
-
-    puff.start(now, Math.random() * 0.5, 0.06);
-  }
-
-  // Хлопок отсечки
   function triggerBackfireSound() {
     if (!audioCtx || audioCtx.state !== 'running') return;
     const vol = Number(volumeSlider.value) / 100;
@@ -775,39 +768,56 @@
     src.buffer = noiseBuffer;
 
     const bp = audioCtx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(130 + Math.random() * 80, now);
-    bp.Q.value = 1.1;
+    bp.type = 'lowpass';
+    bp.frequency.setValueAtTime(180, now);
 
     const popGain = audioCtx.createGain();
-    popGain.gain.setValueAtTime(0.55 * vol, now);
-    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    popGain.gain.setValueAtTime(0.35 * vol, now);
+    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
 
     src.connect(bp);
     bp.connect(popGain);
     popGain.connect(masterGain);
 
     src.start(now);
-    src.stop(now + 0.14);
+    src.stop(now + 0.12);
   }
 
-  function updateContinuousMechSound(rpm, thr) {
+  function updateEngineSound(rpm, thr, cutActive) {
     if (!audioCtx || audioCtx.state !== 'running') return;
     const now = audioCtx.currentTime;
     const userVol = Number(volumeSlider.value) / 100;
 
-    if (!isRunning || rpm < 120 || userVol <= 0.01) {
-      mechGain.gain.setTargetAtTime(0, now, 0.05);
+    if (!isRunning || rpm < 100 || userVol <= 0.01) {
+      engineGain.gain.setTargetAtTime(0, now, 0.06);
+      airGain.gain.setTargetAtTime(0, now, 0.06);
       return;
     }
 
-    const rpmNorm = rpm / MAX_RPM;
-    mechFilter.frequency.setTargetAtTime(280 + rpmNorm * 1100 + thr * 4, now, 0.05);
-    const level = (0.025 + rpmNorm * 0.08 + (thr / 100) * 0.05) * userVol;
-    mechGain.gain.setTargetAtTime(level, now, 0.05);
+    const rpmNorm = Math.min(1, Math.max(0, (rpm - 580) / (MAX_RPM - 580)));
+    const thrNorm = thr / 100;
+
+    // Частота вспышек 4-цилиндрового мотора (21.6 Гц на 650 об/мин -> 213 Гц на 6400 об/мин)
+    const fireHz = (rpm / 60) * 2;
+    oscBody.frequency.setTargetAtTime(fireHz, now, 0.03);
+    oscSmooth.frequency.setTargetAtTime(fireHz * 2, now, 0.03);
+    oscIntake.frequency.setTargetAtTime(fireHz * 3, now, 0.03);
+
+    // На холостом ходу штатный глушитель Camry очень тихий; звук раскрывается только при разгоне
+    const filterHz = 95 + Math.pow(rpmNorm, 1.35) * 420 + thrNorm * 180;
+    mainFilter.frequency.setTargetAtTime(filterHz, now, 0.05);
+
+    const baseLevel = cutActive
+      ? 0.08
+      : (0.09 + Math.pow(rpmNorm, 1.15) * 0.26 + thrNorm * 0.14);
+    engineGain.gain.setTargetAtTime(baseLevel * userVol, now, 0.04);
+
+    // Звук всасывания воздуха через фильтр при открытии дросселя
+    airFilter.frequency.setTargetAtTime(350 + rpmNorm * 1400 + thrNorm * 600, now, 0.05);
+    const airLevel = (0.012 + rpmNorm * 0.05 + thrNorm * 0.07) * userVol;
+    airGain.gain.setTargetAtTime(airLevel, now, 0.04);
   }
 
-  // Кнопка «Газануть» — короткая перегазовка для проверки звука
   let blipTimeout = null;
   testSoundBtn.addEventListener('click', () => {
     ensureAudio();
@@ -819,9 +829,9 @@
       engineStateBadge.style.background = '#dcfce7';
       engineStateBadge.style.color = '#15803d';
     }
-    throttle = 65;
-    throttleSlider.value = 65;
-    throttlePct.textContent = '65%';
+    throttle = 55;
+    throttleSlider.value = 55;
+    throttlePct.textContent = '55%';
     clearTimeout(blipTimeout);
     blipTimeout = setTimeout(() => {
       throttle = 0;
@@ -838,7 +848,7 @@
     startBtn.classList.toggle('running', isRunning);
 
     if (isRunning) {
-      currentRpm = 400; // Прокрутка стартером
+      currentRpm = 420;
       engineStateBadge.textContent = 'РАБОТАЕТ';
       engineStateBadge.style.background = '#dcfce7';
       engineStateBadge.style.color = '#15803d';
@@ -867,26 +877,26 @@
 
       const hints = {
         P: 'Паркинг (холостые ~650 об/мин)',
-        R: 'Задний ход (нагрузка АКПП)',
+        R: 'Задний ход',
         N: 'Нейтраль (холостые ~650 об/мин)',
         D: 'Drive (плавное переключение 1–6)',
-        S: 'Sport (крутит до 6300 об/мин)'
+        S: 'Sport (крутит до 6200 об/мин)'
       };
       gearHint.textContent = hints[gearMode];
     });
   });
 
   document.getElementById('coolBtn').addEventListener('click', () => {
-    coolantTemp = 88;
-    oilTemp = 92;
+    coolantTemp = 85;
+    oilTemp = 89;
     steamParticles = [];
   });
 
   document.getElementById('repairBtn').addEventListener('click', () => {
     wear = 0;
     isSeized = false;
-    coolantTemp = 88;
-    oilTemp = 92;
+    coolantTemp = 85;
+    oilTemp = 89;
     steamParticles = [];
     startBtn.classList.remove('seized');
     startBtnText.textContent = 'ENGINE START / STOP';
@@ -932,6 +942,7 @@
       limiterCut = false;
     }
     backfireTimer = Math.max(0, backfireTimer - dt);
+    shiftCooldown = Math.max(0, shiftCooldown - dt);
 
     if (gearMode === 'P' || gearMode === 'N') {
       const rawTarget = IDLE_RPM_PN + (throttle / 100) * (maxAllowedRpm - IDLE_RPM_PN);
@@ -945,66 +956,76 @@
       updateGearPills(0);
     } else if (gearMode === 'D' || gearMode === 'S') {
       const isSport = gearMode === 'S';
-      const ratios = [3.30, 1.90, 1.42, 1.00, 0.71, 0.60];
+      // Реальные передаточные числа 6-ступенчатой АКПП Toyota U760E + главная пара 3.63
+      const ratios = [3.30, 1.90, 1.42, 1.00, 0.713, 0.608];
       const maxGear = isSport ? 5 : 6;
 
-      // На холостом ходу в D машина плавно катится 7 км/ч
-      const targetSpd = (throttle > 1 ? (throttle / 100) * 218 : 7) * efficiency;
-      speedKmh += (targetSpd - speedKmh) * (isSport ? 0.85 : 0.65) * dt;
+      // Разгон до максималки 210 км/ч
+      const targetSpd = (throttle > 1 ? (throttle / 100) * 212 : 7) * efficiency;
+      // Динамичный набор скорости (Camry 2.5 едет 0-100 за ~8.8 сек при газе в пол)
+      const accelFactor = throttle > 5 ? (0.45 + (throttle / 100) * 0.95) : 1.2;
+      speedKmh += (targetSpd - speedKmh) * accelFactor * dt;
 
+      // Обороты переключения АКПП U760E вверх и вниз:
+      // При спокойном газе (15-30%) D переключает мягко на 1900-2400 об/мин без затягивания!
       const shiftUp = isSport
-        ? (throttle > 60 ? 6300 : 3200 + throttle * 25)
-        : (throttle > 75 ? 5950 : 2100 + throttle * 26);
-      const shiftDown = isSport ? 2000 : 1300;
+        ? (throttle > 75 ? 6250 : 2800 + throttle * 32)
+        : (throttle > 80 ? 6100 : 1850 + throttle * 35);
+      const shiftDown = isSport ? 1750 : 1200;
 
-      if (currentRpm > shiftUp && currentGear < maxGear && speedKmh > currentGear * 16) {
-        currentGear++;
-      } else if (currentRpm < shiftDown && currentGear > 1) {
-        currentGear--;
+      if (shiftCooldown <= 0) {
+        if (currentRpm > shiftUp && currentGear < maxGear && speedKmh > currentGear * 12) {
+          currentGear++;
+          shiftCooldown = 0.55; // Защита от «дёргания» передач туда-сюда
+        } else if (currentRpm < shiftDown && currentGear > 1) {
+          currentGear--;
+          shiftCooldown = 0.45;
+        }
       }
-      if (speedKmh < 11) currentGear = 1;
+      if (speedKmh < 10) currentGear = 1;
 
-      const wheelRpm = IDLE_RPM_DR + (speedKmh - 7) * ratios[currentGear - 1] * 24;
-      const slipRpm = (throttle / 100) * (isSport ? 1100 : 800);
+      // Точная связка скорости, выбранной передачи U760E и оборотов коленвала
+      // На 100 км/ч на 6-й передаче у Camry 55 2.5 ровно ~1850 об/мин!
+      const wheelRpm = IDLE_RPM_DR + Math.max(0, speedKmh - 7) * ratios[currentGear - 1] * 21.0;
+      // Блокировка гидротрансформатора срабатывает уже со 2-3 передачи, поэтому проскальзывание минимально
+      const lockupFactor = currentGear >= 3 ? 0.25 : 0.75;
+      const slipRpm = (throttle / 100) * (isSport ? 750 : 550) * lockupFactor;
+
       const rawTarget = Math.min(maxAllowedRpm, Math.max(IDLE_RPM_DR, wheelRpm + slipRpm));
       targetRpm = limiterCut ? (CUTOFF_RPM - 200) : rawTarget;
 
       updateGearPills(currentGear);
     }
 
-    const accelRate = limiterCut ? 18 : ((gearMode === 'P' || gearMode === 'N') ? 8.5 : 5.2);
+    const accelRate = limiterCut ? 18 : ((gearMode === 'P' || gearMode === 'N') ? 8.5 : 6.8);
     currentRpm += (targetRpm - currentRpm) * Math.min(1, accelRate * dt);
 
-    // Вращение коленвала (0..720°) и синхронизация звука со вспышками в цилиндрах
     const degPerSec = (currentRpm / 60) * 360;
     const prevAngle = crankAngle;
     crankAngle = (crankAngle + degPerSec * dt) % 720;
 
-    let firedThisFrame = false;
     for (let i = 0; i < 4; i++) {
       const aPrev = (prevAngle + CYLINDER_OFFSETS[i]) % 720;
       const aCurr = (crankAngle + CYLINDER_OFFSETS[i]) % 720;
       if (aPrev < 360 && aCurr >= 360 && !limiterCut) {
         sparks[i] = 1.0;
-        firedThisFrame = true;
       }
       sparks[i] = Math.max(0, sparks[i] - 7 * dt);
     }
 
-    if (firedThisFrame) {
-      playCombustionPulse(currentRpm, throttle);
-    }
+    // === ТЕПЛОВОЙ РЕЖИМ TOYOTA 2AR-FE ===
+    // При умеренной нагрузке (до 3500 об/мин и скорости 60-120 км/ч) система охлаждения
+    // стабильно держит ОЖ в диапазоне 85–90 °C, а масло 5W-30 в диапазоне 89–96 °C.
+    // Нагрев выше 100 °C начинается только при длительной езде >4500-5000 об/мин или в отсечке.
+    const highLoad = Math.max(0, (currentRpm - 3400) / (MAX_RPM - 3400));
+    const throttleStress = Math.max(0, (throttle - 55) / 45);
+    const targetCoolant = 85 + (currentRpm / 3400) * 4.5 + Math.pow(highLoad, 1.5) * 24 + throttleStress * 8 + (limiterCut ? 6 : 0);
+    coolantTemp += (targetCoolant - coolantTemp) * 0.12 * dt;
 
-    // Тепловой режим
-    const loadHeat = (currentRpm / MAX_RPM) * 4.5 + (throttle / 100) * 2.8 + (limiterCut ? 3.5 : 0);
-    const cooling = coolantTemp > 92 ? 4.2 : 1.5;
-    const targetCoolant = 88 + loadHeat * 5.2 - cooling;
-    coolantTemp += (targetCoolant - coolantTemp) * 0.14 * dt;
+    const targetOil = coolantTemp + 4 + (currentRpm / 3400) * 3.5 + Math.pow(highLoad, 1.4) * 22;
+    oilTemp += (targetOil - oilTemp) * 0.09 * dt;
 
-    const targetOil = coolantTemp + 4 + (currentRpm / MAX_RPM) * 18;
-    oilTemp += (targetOil - oilTemp) * 0.10 * dt;
-
-    let wearRate = 0.0015;
+    let wearRate = 0.001;
     if (currentRpm > 5800) wearRate += 0.035;
     if (coolantTemp > 105) wearRate += (coolantTemp - 105) * 0.04;
     if (oilTemp > 120) wearRate += (oilTemp - 120) * 0.05;
@@ -1104,7 +1125,7 @@
       ctx.fillStyle = chamberFill;
       ctx.fillRect(cx - boreHalf, cylTop, boreHalf * 2, Math.max(0, pistonTopY - cylTop));
 
-      ctx.strokeStyle = coolantTemp > 108 ? '#ef4444' : '#94a3b8';
+      ctx.strokeStyle = coolantTemp > 106 ? '#ef4444' : '#94a3b8';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(cx - boreHalf, cylTop);
@@ -1287,12 +1308,11 @@
       fuelDisplay.textContent = '0.0';
       fuelUnit.textContent = 'л/ч';
     } else if (speedKmh < 5) {
-      // Реальный расход прогретого 2AR-FE на холостом ходу: 0.7 - 0.8 л/ч
       const lph = 0.72 + ((currentRpm - IDLE_RPM_PN) / MAX_RPM) * 6.5 + (throttle / 100) * 4.2;
       fuelDisplay.textContent = Math.max(0.7, lph).toFixed(1);
       fuelUnit.textContent = 'л/ч';
     } else {
-      const l100 = 6.2 + (throttle / 100) * 16.5 + (currentRpm / MAX_RPM) * 5.0;
+      const l100 = 6.2 + (throttle / 100) * 15.5 + (currentRpm / MAX_RPM) * 4.5;
       fuelDisplay.textContent = l100.toFixed(1);
       fuelUnit.textContent = 'л/100км';
     }
@@ -1300,7 +1320,7 @@
     if (limiterCut) {
       limiterDisplay.textContent = 'ОТСЕЧКА! (Хлопки)';
       limiterDisplay.style.color = '#eb0a1e';
-    } else if (coolantTemp > 106) {
+    } else if (coolantTemp > 105) {
       limiterDisplay.textContent = 'ПЕРЕГРЕВ!';
       limiterDisplay.style.color = '#ea580c';
     } else {
@@ -1313,17 +1333,17 @@
 
     const cPct = Math.min(100, Math.max(5, ((coolantTemp - 20) / 110) * 100));
     coolantBar.style.width = `${cPct}%`;
-    coolantBar.style.background = coolantTemp > 105 ? '#ef4444' : (coolantTemp > 96 ? '#f59e0b' : '#10b981');
+    coolantBar.style.background = coolantTemp > 104 ? '#ef4444' : (coolantTemp > 96 ? '#f59e0b' : '#10b981');
 
     const oPct = Math.min(100, Math.max(5, ((oilTemp - 20) / 120) * 100));
     oilBar.style.width = `${oPct}%`;
-    oilBar.style.background = oilTemp > 118 ? '#ef4444' : (oilTemp > 105 ? '#f59e0b' : '#10b981');
+    oilBar.style.background = oilTemp > 116 ? '#ef4444' : (oilTemp > 105 ? '#f59e0b' : '#10b981');
 
     wearDisplay.textContent = `${wear.toFixed(1)}%`;
     wearBar.style.width = `${wear}%`;
     wearBar.style.background = wear > 65 ? '#ef4444' : (wear > 30 ? '#f59e0b' : '#10b981');
 
-    if (wear > 55 || coolantTemp > 108 || isSeized) {
+    if (wear > 55 || coolantTemp > 106 || isSeized) {
       checkEngineBadge.classList.add('active');
     } else {
       checkEngineBadge.classList.remove('active');
@@ -1351,7 +1371,7 @@
     lastTs = now;
 
     updatePhysics(dt);
-    updateContinuousMechSound(currentRpm, throttle);
+    updateEngineSound(currentRpm, throttle, limiterCut);
     drawFourCylinders(dt);
     updateUI();
 
